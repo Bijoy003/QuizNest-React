@@ -1,0 +1,68 @@
+import { mockRequest } from "@/lib/mock-api/mockApi";
+import { sessionRepository } from "../../sessions/services/sessionRepository";
+import { submissionRepository } from "./submissionRepository";
+import { enrollmentRepository } from "@/features/enrollments/services/enrollmentRepository";
+import type { CreateSubmissionRequest, SessionSubmission } from "../types/submission.types";
+import { MESSAGES, SESSION_STATUSES } from "@/constants";
+
+async function submitAnswer(studentId: string, request: CreateSubmissionRequest): Promise<SessionSubmission> {
+    return mockRequest(() => {
+        const session = sessionRepository.getById(request.sessionId);
+
+        if (!session) throw new Error(MESSAGES.common.sessionNotFound);
+
+        const now = new Date();
+        const scheduledAt = new Date(session.scheduledAt);
+        const endsAt = new Date(session.endsAt);
+
+        if (now < scheduledAt) throw new Error(MESSAGES.submission.notStarted);
+        if (now >= endsAt) throw new Error(MESSAGES.submission.deadlinePassed);
+
+        if (session.status === SESSION_STATUSES.CANCELLED) throw new Error(MESSAGES.submission.cancelled);
+
+        const enrollment = enrollmentRepository
+            .getByStudent(studentId)
+            .find((item) => item.courseId === session.courseId);
+
+        if (!enrollment) throw new Error(MESSAGES.submission.notEnrolled);
+
+        const existingSubmission = submissionRepository.getByStudentAndSession(studentId, session.id);
+
+        if (existingSubmission) throw new Error(MESSAGES.submission.alreadySubmitted);
+
+        const answer = request.answer.trim();
+
+        if (!answer) throw new Error(MESSAGES.submission.answerEmpty);
+
+        const submission: SessionSubmission = {
+            id: crypto.randomUUID(),
+            sessionId: session.id,
+            courseId: session.courseId,
+            studentId,
+            questionId: session.questionId,
+            answer,
+            submittedAt: now.toISOString(),
+        };
+
+        return submissionRepository.create(submission);
+    });
+}
+
+function getSubmissionsBySession(sessionId: string): Promise<SessionSubmission[]> {
+    return mockRequest(() => submissionRepository.getBySession(sessionId));
+}
+
+function getSubmissionsByStudent(studentId: string): Promise<SessionSubmission[]> {
+    return mockRequest(() => submissionRepository.getByStudent(studentId));
+}
+
+function getStudentSubmission(studentId: string, sessionId: string): Promise<SessionSubmission | undefined> {
+    return mockRequest(() => submissionRepository.getByStudentAndSession(studentId, sessionId));
+}
+
+export const submissionService = {
+    submitAnswer,
+    getSubmissionsBySession,
+    getSubmissionsByStudent,
+    getStudentSubmission,
+};
