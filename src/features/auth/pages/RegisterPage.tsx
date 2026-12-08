@@ -7,11 +7,13 @@ import { useAuthStore } from "../stores/authStore";
 import { useAuth } from "../hooks/useAuth";
 import { getDashboardPath } from "../utils/roleRoutes";
 import { registerSchema, type RegisterFormValues } from "../schemas/authSchema";
+import { isApiMode } from "@/lib/api/mode";
 import { APP, LABELS, MESSAGES, ROUTES, UI_TEXT, USER_ROLES, USER_ROLE_VALUES } from "@/constants";
 
 export default function RegisterPage() {
     const [error, setError] = useState("");
     const setUser = useAuthStore((state) => state.setUser);
+    const isInitialized = useAuthStore((state) => state.isInitialized);
     const { isAuthenticated, role } = useAuth();
     const navigate = useNavigate();
 
@@ -31,6 +33,10 @@ export default function RegisterPage() {
     });
 
     // Registration is only available to signed-out visitors.
+    if (isApiMode && !isInitialized) {
+        return <div className="p-8 text-center text-gray-500">{UI_TEXT.common.loading}</div>;
+    }
+
     if (isAuthenticated) {
         return <Navigate to={getDashboardPath(role)} replace />;
     }
@@ -39,7 +45,12 @@ export default function RegisterPage() {
         setError("");
 
         try {
-            const user = await authService.register(values);
+            const user = await authService.register({
+                name: values.name,
+                email: values.email,
+                password: values.password,
+                roles: values.roles,
+            });
             setUser(user);
             navigate(getDashboardPath(user.roles[0]), { replace: true });
         } catch (error) {

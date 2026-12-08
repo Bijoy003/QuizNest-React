@@ -1,3 +1,5 @@
+import { api } from "@/lib/api/client";
+import { isApiMode } from "@/lib/api/mode";
 import { mockRequest } from "@/lib/mock-api/mockApi";
 import { sessionRepository } from "../../sessions/services/sessionRepository";
 import { submissionRepository } from "./submissionRepository";
@@ -6,6 +8,12 @@ import type { CreateSubmissionRequest, SessionSubmission } from "../types/submis
 import { MESSAGES, SESSION_STATUSES } from "@/constants";
 
 async function submitAnswer(studentId: string, request: CreateSubmissionRequest): Promise<SessionSubmission> {
+    if (isApiMode) {
+        return api.post<SessionSubmission>(`/sessions/${request.sessionId}/submissions`, {
+            answer: request.answer,
+        });
+    }
+
     return mockRequest(() => {
         const session = sessionRepository.getById(request.sessionId);
 
@@ -48,15 +56,33 @@ async function submitAnswer(studentId: string, request: CreateSubmissionRequest)
     });
 }
 
-function getSubmissionsBySession(sessionId: string): Promise<SessionSubmission[]> {
+async function getSubmissionsBySession(sessionId: string): Promise<SessionSubmission[]> {
+    if (isApiMode) {
+        return api.get<SessionSubmission[]>(`/sessions/${sessionId}/submissions`);
+    }
+
     return mockRequest(() => submissionRepository.getBySession(sessionId));
 }
 
-function getSubmissionsByStudent(studentId: string): Promise<SessionSubmission[]> {
+async function getSubmissionsByStudent(studentId: string): Promise<SessionSubmission[]> {
+    if (isApiMode) {
+        return api.get<SessionSubmission[]>("/student/submissions");
+    }
+
     return mockRequest(() => submissionRepository.getByStudent(studentId));
 }
 
-function getStudentSubmission(studentId: string, sessionId: string): Promise<SessionSubmission | undefined> {
+async function getStudentSubmission(
+    studentId: string,
+    sessionId: string,
+): Promise<SessionSubmission | undefined> {
+    if (isApiMode) {
+        const submission = await api.get<SessionSubmission | null>(
+            `/sessions/${sessionId}/submissions/me`,
+        );
+        return submission ?? undefined;
+    }
+
     return mockRequest(() => submissionRepository.getByStudentAndSession(studentId, sessionId));
 }
 

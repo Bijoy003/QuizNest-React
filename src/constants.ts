@@ -132,6 +132,7 @@ export const NOTIFICATION_TYPES = {
     SESSION_STARTED: "SESSION_STARTED",
     SESSION_COMPLETED: "SESSION_COMPLETED",
     SUBMISSION_RECEIVED: "SUBMISSION_RECEIVED",
+    ANNOUNCEMENT: "ANNOUNCEMENT",
 } as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[keyof typeof NOTIFICATION_TYPES];
 export const NOTIFICATION_TYPE_VALUES = [
@@ -140,6 +141,7 @@ export const NOTIFICATION_TYPE_VALUES = [
     NOTIFICATION_TYPES.SESSION_STARTED,
     NOTIFICATION_TYPES.SESSION_COMPLETED,
     NOTIFICATION_TYPES.SUBMISSION_RECEIVED,
+    NOTIFICATION_TYPES.ANNOUNCEMENT,
 ] as const;
 
 export const FILTERS = {
@@ -270,6 +272,14 @@ export const MESSAGES = {
         notFoundTitle: "Submission Not Found",
         notFoundDescription: "This submission doesn't exist or you don't have permission to access it.",
     },
+    notification: {
+        noRecipients: "No students are enrolled in this course yet.",
+        titleMin: "Title must contain at least 3 characters.",
+        titleMax: "Title cannot exceed 120 characters.",
+        messageMin: "Message must contain at least 3 characters.",
+        messageMax: "Message cannot exceed 1000 characters.",
+        announceFailed: "Could not send the announcement. Please try again.",
+    },
 } as const;
 
 /* -------------------------------------------------------------------------- */
@@ -336,6 +346,7 @@ export const UI_TEXT = {
             title: "Welcome back",
             subtitle: "Sign in to continue to QuizNest.",
             email: "Email",
+            password: "Password",
             submit: "Sign In",
             submitting: "Signing in...",
             demoTitle: "Demo accounts",
@@ -866,6 +877,21 @@ export const UI_TEXT = {
             emptyTitle: "You're all caught up",
             emptyDescription: "Notifications about your courses and sessions will appear here.",
         },
+        composer: {
+            title: "Send an announcement",
+            subtitle: "Post a message to every student enrolled in one of your courses.",
+            course: "Course",
+            coursePlaceholder: "Select a course",
+            titleLabel: "Title",
+            titlePlaceholder: "e.g. Class moved to Thursday",
+            messageLabel: "Message",
+            messagePlaceholder: "Write the announcement...",
+            submit: "Send announcement",
+            submitting: "Sending...",
+            success: (count: number) => `Announcement sent to ${count} student${count === 1 ? "" : "s"}.`,
+            noCourses: "You need a course before you can send announcements.",
+            loadingCourses: "Loading your courses...",
+        },
     },
 } as const;
 
@@ -905,11 +931,14 @@ export const NOTIFICATION_ICONS: Record<NotificationType, string> = {
     SESSION_STARTED: "🔴",
     SESSION_COMPLETED: "✅",
     SUBMISSION_RECEIVED: "📝",
+    ANNOUNCEMENT: "📢",
 };
 
 /* -------------------------------------------------------------------------- */
 /*                              Demo / seed data                              */
 /* -------------------------------------------------------------------------- */
+
+export const DEMO_PASSWORD = "Password123!";
 
 export const DEMO_USERS = {
     instructor: {

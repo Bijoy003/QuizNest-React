@@ -1,18 +1,32 @@
+import { api } from "@/lib/api/client";
+import { isApiMode } from "@/lib/api/mode";
 import { mockRequest } from "@/lib/mock-api/mockApi";
 import { courseRepository } from "./courseRepository";
 import type { Course, CreateCourseRequest, UpdateCourseRequest } from "../types/course.types";
 import { MESSAGES } from "@/constants";
 
 export const courseService = {
-    getCourses(): Promise<Course[]> {
+    async getCourses(): Promise<Course[]> {
+        if (isApiMode) {
+            return api.get<Course[]>("/courses");
+        }
+
         return mockRequest(() => courseRepository.getAll());
     },
 
-    getCoursesByInstructor(instructorId: string): Promise<Course[]> {
+    async getCoursesByInstructor(instructorId: string): Promise<Course[]> {
+        if (isApiMode) {
+            return api.get<Course[]>("/instructor/courses");
+        }
+
         return mockRequest(() => courseRepository.getByInstructor(instructorId));
     },
 
-    getCourseById(id: string): Promise<Course> {
+    async getCourseById(id: string): Promise<Course> {
+        if (isApiMode) {
+            return api.get<Course>(`/courses/${id}`);
+        }
+
         return mockRequest(() => {
             const course = courseRepository.getById(id);
 
@@ -22,7 +36,14 @@ export const courseService = {
         });
     },
 
-    createCourse(request: CreateCourseRequest, instructorId: string): Promise<Course> {
+    async createCourse(request: CreateCourseRequest, instructorId: string): Promise<Course> {
+        if (isApiMode) {
+            return api.post<Course>("/courses", {
+                title: request.title,
+                description: request.description,
+            });
+        }
+
         return mockRequest(() => {
             const title = request.title.trim();
             const description = request.description.trim();
@@ -33,7 +54,11 @@ export const courseService = {
         });
     },
 
-    updateCourse(id: string, request: UpdateCourseRequest): Promise<Course> {
+    async updateCourse(id: string, request: UpdateCourseRequest): Promise<Course> {
+        if (isApiMode) {
+            return api.patch<Course>(`/courses/${id}`, request);
+        }
+
         return mockRequest(() => {
             const title = request.title.trim();
             const description = request.description.trim();
@@ -44,7 +69,12 @@ export const courseService = {
         });
     },
 
-    deleteCourse(id: string): Promise<void> {
+    async deleteCourse(id: string): Promise<void> {
+        if (isApiMode) {
+            await api.delete<void>(`/courses/${id}`);
+            return;
+        }
+
         return mockRequest(() => courseRepository.delete(id));
     },
 };

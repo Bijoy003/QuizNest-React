@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { isApiMode } from "@/lib/api/mode";
 import { notificationService } from "../services/notificationService";
 
 export const notificationKeys = {
@@ -11,5 +12,6 @@ export function useNotifications(userId: string) {
         queryKey: notificationKeys.user(userId),
         queryFn: () => notificationService.getNotifications(userId),
         enabled: !!userId,
+        refetchInterval: isApiMode ? 60_000 : false,
     });
 }

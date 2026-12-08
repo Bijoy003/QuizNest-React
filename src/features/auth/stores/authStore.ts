@@ -1,5 +1,8 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
+import { api } from "@/lib/api/client";
+import { isApiMode } from "@/lib/api/mode";
+import { queryClient } from "@/lib/query/queryClient";
 import type { User, UserRole } from "../types/auth.types";
 import { STORAGE_KEYS } from "@/constants";
 
@@ -7,8 +10,11 @@ interface AuthStore {
     user: User | null;
     isAuthenticated: boolean;
     activeRole: UserRole | null;
+    isInitialized: boolean;
     setUser: (user: User) => void;
     setActiveRole: (role: UserRole) => void;
+    setInitialized: (value: boolean) => void;
+    clearUser: () => void;
     logout: () => void;
 }
 
@@ -18,8 +24,20 @@ export const useAuthStore = create<AuthStore>()(
             user: null,
             isAuthenticated: false,
             activeRole: null,
+            isInitialized: false,
 
-            setUser: (user) => set({ user, isAuthenticated: true, activeRole: user.roles[0] ?? null }),
+            setUser: (user) => {
+                // Drop anything cached for a previous/anonymous session so the
+                // new user never sees another account's data.
+                queryClient.clear();
+
+                set({
+                    user,
+                    isAuthenticated: true,
+                    activeRole: user.roles[0] ?? null,
+                    isInitialized: true,
+                });
+            },
 
             setActiveRole: (role) => {
                 const user = get().user;
@@ -29,12 +47,34 @@ export const useAuthStore = create<AuthStore>()(
                 set({ activeRole: role });
             },
 
-            logout: () => set({ user: null, isAuthenticated: false, activeRole: null }),
+            setInitialized: (value) => set({ isInitialized: value }),
+
+            clearUser: () =>
+                set({
+                    user: null,
+                    isAuthenticated: false,
+                    activeRole: null,
+                }),
+
+            logout: () => {
+                if (isApiMode) {
+                    void api.post<void>("/auth/logout").catch(() => undefined);
+                }
+
+                queryClient.clear();
+
+                set({
+                    user: null,
+                    isAuthenticated: false,
+                    activeRole: null,
+                    isInitialized: true,
+                });
+            },
         }),
         {
             name: STORAGE_KEYS.auth,
             storage: createJSONStorage(() => localStorage),
-            version: 2,
+            version: 3,
             migrate: (persistedState, version) => {
                 // Earlier versions stored a single `role`; promote it to `roles`.
                 if (version < 2) {

@@ -1,3 +1,5 @@
+import { api } from "@/lib/api/client";
+import { isApiMode } from "@/lib/api/mode";
 import { mockRequest } from "@/lib/mock-api/mockApi";
 import { courseRepository } from "@/features/courses/services/courseRepository";
 import { questionRepository } from "@/features/questions/services/questionRepository";
@@ -67,11 +69,19 @@ function notifyEnrolledStudentsOfScheduledSession(session: QuestionSession): voi
 }
 
 export const sessionService = {
-    getAllSessions(): Promise<QuestionSession[]> {
+    async getAllSessions(): Promise<QuestionSession[]> {
+        if (isApiMode) {
+            return api.get<QuestionSession[]>("/sessions");
+        }
+
         return mockRequest(() => sessionRepository.getAllWithStatus());
     },
 
-    getSessionById(id: string): Promise<QuestionSession> {
+    async getSessionById(id: string): Promise<QuestionSession> {
+        if (isApiMode) {
+            return api.get<QuestionSession>(`/sessions/${id}`);
+        }
+
         return mockRequest(() => {
             const session = sessionRepository.getById(id);
 
@@ -81,23 +91,49 @@ export const sessionService = {
         });
     },
 
-    getSessionsByCourse(courseId: string): Promise<QuestionSession[]> {
+    async getSessionsByCourse(courseId: string): Promise<QuestionSession[]> {
+        if (isApiMode) {
+            return api.get<QuestionSession[]>(`/courses/${courseId}/sessions`);
+        }
+
         return mockRequest(() => sessionRepository.getByCourseWithStatus(courseId));
     },
 
-    getSessionsByInstructor(instructorId: string): Promise<QuestionSession[]> {
+    async getSessionsByInstructor(instructorId: string): Promise<QuestionSession[]> {
+        if (isApiMode) {
+            return api.get<QuestionSession[]>("/instructor/sessions");
+        }
+
         return mockRequest(() => sessionRepository.getByInstructorWithStatus(instructorId));
     },
 
-    getSessionsByCourses(courseIds: string[]): Promise<QuestionSession[]> {
+    async getSessionsByCourses(courseIds: string[]): Promise<QuestionSession[]> {
+        if (isApiMode) {
+            return api.get<QuestionSession[]>("/student/sessions");
+        }
+
         return mockRequest(() => sessionRepository.getByCoursesWithStatus(courseIds));
     },
 
-    getUnusedQuestionCount(courseId: string): Promise<number> {
+    async getUnusedQuestionCount(courseId: string): Promise<number> {
+        if (isApiMode) {
+            const result = await api.get<{ count: number }>(
+                `/courses/${courseId}/unused-question-count`,
+            );
+            return result.count;
+        }
+
         return mockRequest(() => sessionRepository.getUnusedQuestions(courseId).length);
     },
 
-    createSession(request: CreateSessionRequest, instructorId: string): Promise<QuestionSession> {
+    async createSession(request: CreateSessionRequest, instructorId: string): Promise<QuestionSession> {
+        if (isApiMode) {
+            return api.post<QuestionSession>("/sessions", {
+                courseId: request.courseId,
+                scheduledAt: request.scheduledAt,
+            });
+        }
+
         return mockRequest(() => {
             validateSchedulingRequest(request, instructorId);
             const session = sessionRepository.create(request, instructorId);
@@ -106,7 +142,11 @@ export const sessionService = {
         });
     },
 
-    cancelSession(id: string, instructorId: string): Promise<QuestionSession> {
+    async cancelSession(id: string, instructorId: string): Promise<QuestionSession> {
+        if (isApiMode) {
+            return api.post<QuestionSession>(`/sessions/${id}/cancel`);
+        }
+
         return mockRequest(() => {
             const session = sessionRepository.getById(id);
 

@@ -28,6 +28,15 @@ export interface CreateNotificationRequest {
     actionUrl?: string;
 }
 
+export interface CreateAnnouncementRequest {
+    title: string;
+    message: string;
+}
+
+export interface AnnouncementResult {
+    created: number;
+}
+
 export interface NotificationFilters {
     userId: string;
     isRead?: boolean;

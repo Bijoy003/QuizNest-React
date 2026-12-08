@@ -1,4 +1,42 @@
-# React + TypeScript + Vite
+# QuizNest React
+
+Vite + React SPA for QuizNest. It can run either on localStorage mocks or against
+the Next.js API at `D:\Practice\Projects\NextJs\QuizNest-Next-API`.
+
+See [`docs/BACKEND-INTEGRATION-PLAN.md`](docs/BACKEND-INTEGRATION-PLAN.md) for the
+architecture, data-source switch, endpoint map and verification checklist.
+
+## Quick start
+
+API mode is the default. Start the backend first on port 3100, then:
+
+```powershell
+npm install
+npm run dev          # http://localhost:3200
+```
+
+Mock mode (no backend needed):
+
+```powershell
+npm install
+npm run dev:mock     # http://localhost:3200
+```
+
+A floating MOCK/API badge appears in development; click it to switch modes
+(the page reloads).
+
+| Script | Result |
+|---|---|
+| `npm run dev` | API mode (default) |
+| `npm run dev:api` | API mode (explicit) |
+| `npm run dev:mock` | mock mode |
+| `npm run build` | production build, API mode |
+| `npm run build:mock` | production build, mock data |
+| `npm run lint` | ESLint |
+
+## Original template notes
+
+This project was bootstrapped with the Vite React + TypeScript template.
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 

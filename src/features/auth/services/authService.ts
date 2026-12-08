@@ -1,3 +1,5 @@
+import { api, ApiError } from "@/lib/api/client";
+import { isApiMode } from "@/lib/api/mode";
 import { mockRequest } from "../../../lib/mock-api/mockApi";
 import { storage } from "../../../lib/storage/storage";
 import type { LoginRequest, RegisterRequest, User } from "../types/auth.types";
@@ -35,11 +37,14 @@ function nameFromEmail(email: string): string {
 }
 
 export const authService = {
-    /**
-     * Demo login: the account's roles come from its stored profile,
-     * so the caller never has to choose a role.
-     */
-    login(request: LoginRequest): Promise<User> {
+    async login(request: LoginRequest): Promise<User> {
+        if (isApiMode) {
+            return api.post<User>("/auth/login", {
+                email: request.email,
+                password: request.password,
+            });
+        }
+
         return mockRequest(() => {
             const email = normalizeEmail(request.email);
 
@@ -63,11 +68,16 @@ export const authService = {
         });
     },
 
-    /**
-     * Demo registration: validates the input, stores the account (including its roles)
-     * and returns the new user. Credentials are never verified because there is no backend.
-     */
-    register(request: RegisterRequest): Promise<User> {
+    async register(request: RegisterRequest): Promise<User> {
+        if (isApiMode) {
+            return api.post<User>("/auth/register", {
+                name: request.name,
+                email: request.email,
+                password: request.password,
+                roles: request.roles,
+            });
+        }
+
         return mockRequest(() => {
             const email = normalizeEmail(request.email);
             const name = request.name.trim();
@@ -100,5 +110,25 @@ export const authService = {
 
             return { ...user, roles: [...user.roles] };
         });
+    },
+
+    async getCurrentUser(): Promise<User | null> {
+        if (!isApiMode) return null;
+
+        try {
+            return await api.get<User>("/auth/me");
+        } catch (error) {
+            if (error instanceof ApiError && error.status === 401) {
+                return null;
+            }
+
+            throw error;
+        }
+    },
+
+    async logout(): Promise<void> {
+        if (!isApiMode) return;
+
+        await api.post<void>("/auth/logout");
     },
 };

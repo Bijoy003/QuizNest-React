@@ -15,10 +15,16 @@ export default defineConfig({
         },
     },
     server: {
-        port: 5174,
-        strictPort: true, // fail instead of auto-picking a free port if 3000 is taken
+        port: 3200,
+        strictPort: true, // fail instead of auto-picking a free port if 3200 is taken
+        proxy: {
+            "/api": {
+                target: "http://localhost:3100",
+                changeOrigin: true,
+            },
+        },
     },
     preview: {
-        port: 5174,
+        port: 3200,
     },
 });

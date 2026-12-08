@@ -5,7 +5,11 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:api": "vite --mode api",
+    "dev:mock": "vite --mode mock",
     "build": "tsc -b && vite build",
+    "build:api": "tsc -b && vite build --mode api",
+    "build:mock": "tsc -b && vite build --mode mock",
     "lint": "eslint .",
     "preview": "vite preview",
     "format": "prettier --write .",

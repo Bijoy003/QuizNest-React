@@ -3,11 +3,12 @@ import { getDashboardPath } from "@/features/auth/utils/roleRoutes";
 import PageBreadcrumb from "@/components/layout/PageBreadcrumb";
 import { useNotifications } from "../hooks/useNotifications";
 import { useNotificationActions } from "../hooks/useNotificationsActions";
+import { AnnouncementComposer } from "../components/AnnouncementComposer";
 import { NotificationList } from "../components/NotificationList";
-import { UI_TEXT } from "@/constants";
+import { UI_TEXT, USER_ROLES } from "@/constants";
 
 export default function NotificationsPage() {
-    const { user, role } = useAuth();
+    const { user, role, hasRole } = useAuth();
     const userId = user?.id ?? "";
 
     const { data: notifications = [], isLoading } = useNotifications(userId);
@@ -53,6 +54,8 @@ export default function NotificationsPage() {
                     )}
                 </div>
             </div>
+
+            {hasRole(USER_ROLES.INSTRUCTOR) && user && <AnnouncementComposer instructorId={user.id} />}
 
             <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <StatCard title={UI_TEXT.notifications.page.total} value={notifications.length} />

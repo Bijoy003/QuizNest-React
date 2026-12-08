@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { isApiMode } from "@/lib/api/mode";
 import { runNotificationScheduler } from "../services/notificationScheduler";
 import { notificationKeys } from "./useNotifications";
 
@@ -14,6 +15,8 @@ export function useNotificationScheduler() {
     const queryClient = useQueryClient();
 
     useEffect(() => {
+        if (isApiMode) return;
+
         const runScheduler = () => {
             const createdCount = runNotificationScheduler();
 

@@ -4,25 +4,28 @@ import { authService } from "../services/authService";
 import { useAuthStore } from "../stores/authStore";
 import { useAuth } from "../hooks/useAuth";
 import { getDashboardPath } from "../utils/roleRoutes";
-import { APP, DEMO_USERS, LABELS, MESSAGES, ROUTES, UI_TEXT } from "@/constants";
+import { isApiMode } from "@/lib/api/mode";
+import { APP, DEMO_PASSWORD, DEMO_USERS, LABELS, MESSAGES, ROUTES, UI_TEXT } from "@/constants";
 
 const DEMO_ACCOUNTS = Object.values(DEMO_USERS);
 
 export default function LoginPage() {
     const [email, setEmail] = useState<string>(DEMO_USERS.instructor.email);
+    const [password, setPassword] = useState<string>(DEMO_PASSWORD);
     const [error, setError] = useState("");
     const [isLoading, setIsLoading] = useState(false);
 
     const setUser = useAuthStore((state) => state.setUser);
+    const isInitialized = useAuthStore((state) => state.isInitialized);
     const { isAuthenticated, role } = useAuth();
     const navigate = useNavigate();
 
-    async function signIn(emailToUse: string) {
+    async function signIn(emailToUse: string, passwordToUse: string) {
         setError("");
         setIsLoading(true);
 
         try {
-            const user = await authService.login({ email: emailToUse });
+            const user = await authService.login({ email: emailToUse, password: passwordToUse });
             setUser(user);
             navigate(getDashboardPath(user.roles[0]), { replace: true });
         } catch (error) {
@@ -34,12 +37,17 @@ export default function LoginPage() {
 
     async function handleSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        await signIn(email);
+        await signIn(email, password);
     }
 
     function handleDemoLogin(demoEmail: string) {
         setEmail(demoEmail);
-        void signIn(demoEmail);
+        setPassword(DEMO_PASSWORD);
+        void signIn(demoEmail, DEMO_PASSWORD);
+    }
+
+    if (isApiMode && !isInitialized) {
+        return <div className="p-8 text-center text-gray-500">{UI_TEXT.common.loading}</div>;
     }
 
     // Already signed in: go straight to the dashboard for the account's role.
@@ -68,6 +76,22 @@ export default function LoginPage() {
                             type="email"
                             value={email}
                             onChange={(event) => setEmail(event.target.value)}
+                            required
+                            className="w-full rounded-lg border px-4 py-3 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+                        />
+                    </div>
+
+                    <div>
+                        <label htmlFor="password" className="mb-2 block text-sm font-medium text-gray-700">
+                            {UI_TEXT.auth.login.password}
+                        </label>
+
+                        <input
+                            id="password"
+                            type="password"
+                            value={password}
+                            onChange={(event) => setPassword(event.target.value)}
+                            autoComplete="current-password"
                             required
                             className="w-full rounded-lg border px-4 py-3 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
                         />
