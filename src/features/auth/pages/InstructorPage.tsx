@@ -308,12 +308,16 @@ function InstructorCourseCard({ course }: { course: Course }) {
             <div className="mb-3 flex items-start justify-between gap-3">
                 <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-indigo-100 text-xl">📚</div>
 
-                <span className="rounded-full bg-green-100 px-2.5 py-1 text-xs font-medium text-green-700">
-                    {LABELS.courseStatus.active}
+                <span
+                    className={`rounded-full px-2.5 py-1 text-xs font-medium ${
+                        course.isActive ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-600"
+                    }`}
+                >
+                    {course.isActive ? LABELS.courseStatus.active : LABELS.courseStatus.inactive}
                 </span>
             </div>
 
-            <h3 className="font-semibold text-gray-900">{course.title}</h3>
+            <h3 className="break-words font-semibold text-gray-900">{course.title}</h3>
 
             <p className="mt-2 line-clamp-2 min-h-10 text-sm text-gray-500">
                 {course.description || UI_TEXT.instructor.dashboard.courseCard.noDescription}

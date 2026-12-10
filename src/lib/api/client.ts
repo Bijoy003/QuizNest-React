@@ -36,6 +36,10 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
         return undefined as T;
     }
 
+    if (response.status === 401 && !isExempt(path)) {
+        onUnauthorized?.(path);
+    }
+
     const body = (await response.json().catch(() => null)) as
         | { error?: { code?: string; message?: string } }
         | null;
@@ -65,3 +69,16 @@ export const api = {
         }),
     delete: <T>(path: string) => request<T>(path, { method: "DELETE" }),
 };
+
+export type UnauthorizedHandler = (path: string) => void;
+let onUnauthorized: UnauthorizedHandler | null = null;
+
+export function setUnauthorizedHandler(handler: UnauthorizedHandler | null): void {
+    onUnauthorized = handler;
+}
+
+const UNAUTHORIZED_EXEMPT = ["/auth/login", "/auth/register", "/auth/me", "/auth/logout"];
+
+function isExempt(path: string): boolean {
+    return UNAUTHORIZED_EXEMPT.some((p) => path === p || path.startsWith(`${p}/`));
+}

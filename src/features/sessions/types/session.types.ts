@@ -5,7 +5,8 @@ export type { SessionFilter, SessionStatus };
 export interface QuestionSession {
     id: string;
     courseId: string;
-    questionId: string;
+    /** Absent for non-owners while the session is still SCHEDULED (or cancelled). */
+    questionId?: string;
     instructorId: string;
     scheduledAt: string;
     endsAt: string;

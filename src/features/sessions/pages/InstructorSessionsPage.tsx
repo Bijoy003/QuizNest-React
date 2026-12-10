@@ -182,7 +182,7 @@ export default function InstructorSessionsPage() {
                                 courseTitle={courseTitles[session.courseId] ?? UI_TEXT.common.unknownCourse}
                                 status={sessionStatuses[session.id]}
                                 onCancel={handleCancelSession}
-                                isCancelling={cancelSession.isPending}
+                                isCancelling={cancelSession.isPending && cancelSession.variables?.id === session.id}
                             />
                         ))}
                     </div>
@@ -255,6 +255,13 @@ function InstructorSessionCard({ session, courseTitle, status, onCancel, isCance
                     className="flex-1 rounded-lg border border-indigo-200 px-4 py-2 text-center text-sm font-medium text-indigo-700 transition hover:bg-indigo-50"
                 >
                     {UI_TEXT.sessions.instructorList.viewDetails}
+                </Link>
+
+                <Link
+                    to={ROUTES.instructor.sessionSubmissions(session.id)}
+                    className="flex-1 rounded-lg border border-gray-300 px-4 py-2 text-center text-sm font-medium text-gray-700 transition hover:bg-gray-50"
+                >
+                    {UI_TEXT.sessions.instructorList.viewSubmissions}
                 </Link>
 
                 {status === SESSION_STATUSES.SCHEDULED && (

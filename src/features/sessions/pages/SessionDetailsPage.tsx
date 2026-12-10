@@ -13,6 +13,7 @@ import { AnswerSubmissionForm } from "@/features/submissions/components/AnswerSu
 import { SessionSubmissionOverview } from "../components/SessionSubmissionOverview";
 import type { SessionStatus } from "../types/session.types";
 import { LABELS, MESSAGES, QUESTION_TYPES, ROUTES, SESSION_STATUSES, UI_TEXT, USER_ROLES } from "@/constants";
+import { useCourseEnrollments } from "@/features/enrollments/hooks/useCourseEnrollments";
 
 export default function SessionDetailsPage() {
     const { sessionId = "" } = useParams();
@@ -22,10 +23,9 @@ export default function SessionDetailsPage() {
 
     const { data: session, isLoading: isSessionLoading, isError: isSessionError } = useSession(sessionId);
     const { data: course, isLoading: isCourseLoading } = useCourse(session?.courseId ?? "");
-    const { data: enrolledCourses = [], isLoading: isEnrollmentLoading } = useEnrolledCourses(userId);
-
     const isInstructor = roles.includes(USER_ROLES.INSTRUCTOR);
     const isStudent = roles.includes(USER_ROLES.STUDENT);
+    const { data: enrolledCourses = [], isLoading: isEnrollmentLoading } = useEnrolledCourses(isStudent ? userId : "");
 
     const isInstructorOwner = Boolean(session && session.instructorId === userId);
     const isEnrolled = Boolean(session && enrolledCourses.some((course) => course.id === session.courseId));
@@ -38,7 +38,7 @@ export default function SessionDetailsPage() {
         session &&
         canAccessSession &&
         session.status !== SESSION_STATUSES.CANCELLED &&
-        (isInstructor || sessionStatus.status === SESSION_STATUSES.OPEN),
+        (isInstructorOwner || sessionStatus.status !== SESSION_STATUSES.SCHEDULED),
     );
 
     const {
@@ -47,11 +47,19 @@ export default function SessionDetailsPage() {
         isError: isQuestionError,
     } = useQuestion(session?.questionId ?? "", canViewQuestion);
 
-    const { data: existingSubmission, isLoading: isSubmissionLoading } = useStudentSessionSubmission(userId, sessionId);
+    const { data: existingSubmission, isLoading: isSubmissionLoading } = useStudentSessionSubmission(isStudent ? userId : "", sessionId);
     const { data: sessionSubmissions = [] } = useSessionSubmissions(isInstructorOwner ? sessionId : "");
 
+    const { data: courseEnrollments = [], isLoading: isEnrollmentsLoading } = useCourseEnrollments(
+        session?.courseId ?? "",
+        isInstructorOwner,
+    );
+
     const isPageLoading =
-        isSessionLoading || (Boolean(session) && isCourseLoading) || (isStudent && isEnrollmentLoading);
+        isSessionLoading ||
+        (Boolean(session) && isCourseLoading) ||
+        (isStudent && isEnrollmentLoading) ||
+        (isInstructorOwner && (isEnrollmentsLoading || isSubmissionLoading));
 
     if (isPageLoading) {
         return <SessionDetailsLoading />;
@@ -247,7 +255,7 @@ export default function SessionDetailsPage() {
 
             {/* Instructor Submission Overview */}
             {isInstructor && isInstructorOwner && (
-                <SessionSubmissionOverview submissions={sessionSubmissions} totalStudents={sessionSubmissions.length} />
+                <SessionSubmissionOverview submissions={sessionSubmissions} totalStudents={courseEnrollments.length} />
             )}
         </PageContainer>
     );

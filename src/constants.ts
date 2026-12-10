@@ -225,6 +225,7 @@ export const MESSAGES = {
         titleMin: "Title must contain at least 3 characters.",
         titleMax: "Title cannot exceed 150 characters.",
         contentMin: "Question must contain at least 20 characters.",
+        contentMax: "Question cannot exceed 5000 characters.",
         wrongCourse: "Question does not belong to this course.",
         notAuthorizedEdit: "You are not authorized to edit this question.",
         deleteConfirm: (title: string) => `Delete "${title}"?`,
@@ -269,6 +270,7 @@ export const MESSAGES = {
         answerEmpty: "Answer cannot be empty.",
         alreadySubmittedForSession: "You have already submitted an answer for this session.",
         answerRequired: "Answer is required.",
+        answerMax: "Answer cannot exceed 5000 characters.",
         notFoundTitle: "Submission Not Found",
         notFoundDescription: "This submission doesn't exist or you don't have permission to access it.",
     },
@@ -311,6 +313,7 @@ export const UI_TEXT = {
         loadingQuestion: "Loading question...",
         loadingSessions: "Loading sessions...",
         failedToLoadDashboard: "Failed to load your dashboard. Please try again.",
+        backToQuestions: "Back to Questions",
     },
     navigation: {
         breadcrumb: "Breadcrumb",
@@ -651,7 +654,7 @@ export const UI_TEXT = {
             defaultSubmit: "Create Question",
             saving: "Saving...",
         },
-        card: { edit: "Edit Question", delete: "Delete" },
+        card: { edit: "Edit Question", delete: "Delete", usedTooltip: "This question is already used in a session, so it can no longer be edited." },
         listEmpty: {
             title: "No questions found",
             description: "Create your first question or adjust your search filters.",
@@ -687,6 +690,7 @@ export const UI_TEXT = {
             failedToCancel: "Failed to cancel the session. Please try again.",
             active: "Session is currently active",
             viewDetails: "View Details",
+            viewSubmissions: "View Submissions",
         },
         studentList: {
             failed: "Failed to load sessions.",
@@ -848,6 +852,7 @@ export const UI_TEXT = {
             subtitle: "Stay up to date with your courses and Q&A sessions.",
             markAllRead: "Mark All Read",
             clearAll: "Clear All",
+            clearAllConfirm: "Delete all notifications? This cannot be undone.",
             total: "Total",
             unread: "Unread",
             read: "Read",

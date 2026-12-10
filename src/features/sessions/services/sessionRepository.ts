@@ -53,7 +53,7 @@ export const sessionRepository = {
     },
 
     getUsedQuestionIds(courseId: string): string[] {
-        return this.getByCourse(courseId).map((session) => session.questionId);
+        return this.getByCourse(courseId).flatMap((session) => (session.questionId ? [session.questionId] : []));
     },
 
     getUnusedQuestions(courseId: string) {

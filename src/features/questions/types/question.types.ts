@@ -11,6 +11,7 @@ export interface Question {
     type: QuestionType;
     createdAt: string;
     updatedAt: string;
+    isUsed?: boolean;
 }
 
 export interface CreateQuestionRequest {

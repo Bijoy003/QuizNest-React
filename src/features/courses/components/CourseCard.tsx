@@ -19,7 +19,7 @@ export default function CourseCard({ course, onDelete }: CourseCardProps) {
                 <span className="text-xs text-gray-400">{new Date(course.createdAt).toLocaleDateString()}</span>
             </div>
 
-            <h3 className="mb-2 text-lg font-semibold text-gray-900">{course.title}</h3>
+            <h3 className="mb-2 break-words text-lg font-semibold text-gray-900">{course.title}</h3>
             <p className="mb-5 line-clamp-3 min-h-18 text-sm text-gray-600">{course.description}</p>
 
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 pt-4">

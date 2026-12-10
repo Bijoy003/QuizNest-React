@@ -46,7 +46,11 @@ export default function NotificationsPage() {
                     {notifications.length > 0 && (
                         <button
                             type="button"
-                            onClick={() => actions.deleteAll()}
+                            onClick={() => {
+                                if (window.confirm(UI_TEXT.notifications.page.clearAllConfirm)) {
+                                    actions.deleteAll();
+                                }
+                            }}
                             className="rounded-lg border border-red-200 bg-white px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50"
                         >
                             {UI_TEXT.notifications.page.clearAll}

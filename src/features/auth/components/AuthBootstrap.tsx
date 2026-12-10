@@ -2,6 +2,9 @@ import { useEffect } from "react";
 import { isApiMode } from "@/lib/api/mode";
 import { authService } from "../services/authService";
 import { useAuthStore } from "../stores/authStore";
+import { setUnauthorizedHandler } from "@/lib/api/client";
+import { queryClient } from "@/lib/query/queryClient";
+import { ROUTES } from "@/constants";
 
 export default function AuthBootstrap() {
     const clearUser = useAuthStore((state) => state.clearUser);
@@ -41,6 +44,20 @@ export default function AuthBootstrap() {
             cancelled = true;
         };
     }, [clearUser, setInitialized, setUser]);
+
+    useEffect(() => {
+        setUnauthorizedHandler(() => {
+            useAuthStore.getState().clearUser();
+            queryClient.clear();
+
+            if (window.location.pathname === ROUTES.login) return;
+
+            const returnTo = encodeURIComponent(window.location.pathname + window.location.search);
+            window.location.replace(`${ROUTES.login}?returnTo=${returnTo}`);
+        });
+
+        return () => setUnauthorizedHandler(null);
+    }, []);
 
     return null;
 }

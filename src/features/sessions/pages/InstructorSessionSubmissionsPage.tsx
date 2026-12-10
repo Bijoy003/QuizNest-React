@@ -9,6 +9,7 @@ import PageBreadcrumb from "@/components/layout/PageBreadcrumb";
 import { SubmissionStatusBadge } from "@/features/submissions/components/SubmissionStatusBadge";
 import type { SessionSubmission } from "@/features/submissions/types/submission.types";
 import { ROUTES, UI_TEXT } from "@/constants";
+import { useCourseEnrollments } from "@/features/enrollments/hooks/useCourseEnrollments";
 
 export default function InstructorSessionSubmissionsPage() {
     const { sessionId } = useParams();
@@ -20,7 +21,9 @@ export default function InstructorSessionSubmissionsPage() {
 
     const [searchTerm, setSearchTerm] = useState("");
 
-    const isLoading = isSessionLoading || isSubmissionsLoading || isCourseLoading;
+    const { data: enrollments = [], isLoading: isEnrollmentsLoading } = useCourseEnrollments(session?.courseId ?? "");
+
+    const isLoading = isSessionLoading || isSubmissionsLoading || isCourseLoading || isEnrollmentsLoading;
 
     const isAuthorized = !!session && session.instructorId === user?.id;
 
@@ -29,6 +32,7 @@ export default function InstructorSessionSubmissionsPage() {
             submission.studentId.toLowerCase().includes(searchTerm.toLowerCase()),
         );
     }, [submissions, searchTerm]);
+    
 
     if (isLoading) {
         return <PageLoading />;
@@ -68,7 +72,7 @@ export default function InstructorSessionSubmissionsPage() {
             </div>
 
             <div className="mt-8">
-                <SessionSubmissionOverview submissions={submissions} totalStudents={submissions.length} />
+                <SessionSubmissionOverview submissions={submissions} totalStudents={enrollments.length} />
             </div>
 
             <div className="mt-8 rounded-xl border border-gray-200 bg-white shadow-sm">

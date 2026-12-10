@@ -1,4 +1,4 @@
-import { useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { useCourse } from "@/features/courses/hooks/useCourse";
 import { useQuestion } from "../hooks/useQuestion";
@@ -39,6 +39,18 @@ export default function EditQuestionPage() {
         return <div className="p-8 text-center text-red-600">{UI_TEXT.questions.edit.wrongCourse}</div>;
     if (question.instructorId !== instructorId)
         return <div className="p-8 text-center text-red-600">{UI_TEXT.questions.edit.unauthorized}</div>;
+
+    if (question.isUsed) {
+        return (
+            <div className="mx-auto max-w-2xl p-8 text-center">
+                <h1 className="text-2xl font-bold">{UI_TEXT.questions.edit.title}</h1>
+                <p className="mt-3 text-gray-600">{UI_TEXT.questions.card.usedTooltip}</p>
+                <Link to={ROUTES.instructor.courseQuestions(courseId)} className="mt-6 inline-block text-indigo-600">
+                    {UI_TEXT.common.backToQuestions}
+                </Link>
+            </div>
+        );
+    }
 
     return (
         <div className="mx-auto max-w-2xl">

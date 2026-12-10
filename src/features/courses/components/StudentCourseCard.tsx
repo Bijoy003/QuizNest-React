@@ -17,7 +17,7 @@ export default function StudentCourseCard({ course, isEnrolled, isEnrolling, onE
                 </span>
             </div>
 
-            <h3 className="mb-2 text-lg font-semibold text-gray-900">{course.title}</h3>
+            <h3 className="mb-2 break-words text-lg font-semibold text-gray-900">{course.title}</h3>
             <p className="mb-6 flex-1 line-clamp-3 text-sm text-gray-600">{course.description}</p>
 
             {isEnrolled ? (

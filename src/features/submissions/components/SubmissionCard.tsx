@@ -13,10 +13,6 @@ export function SubmissionCard({ submission, courseTitle }: SubmissionCardProps)
             <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
                 <div>
                     <h3 className="font-semibold text-gray-900">{courseTitle ?? UI_TEXT.common.unknownCourse}</h3>
-
-                    <p className="mt-1 text-sm text-gray-500">
-                        {UI_TEXT.submissions.card.sessionId} {submission.sessionId}
-                    </p>
                 </div>
 
                 <span className="rounded-full bg-green-100 px-3 py-1 text-xs font-medium text-green-700">

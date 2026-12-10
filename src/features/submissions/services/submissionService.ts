@@ -42,12 +42,16 @@ async function submitAnswer(studentId: string, request: CreateSubmissionRequest)
 
         if (!answer) throw new Error(MESSAGES.submission.answerEmpty);
 
+        const questionId = session.questionId;
+
+        if (!questionId) throw new Error(MESSAGES.common.questionNotFound);
+
         const submission: SessionSubmission = {
             id: crypto.randomUUID(),
             sessionId: session.id,
             courseId: session.courseId,
             studentId,
-            questionId: session.questionId,
+            questionId,
             answer,
             submittedAt: now.toISOString(),
         };

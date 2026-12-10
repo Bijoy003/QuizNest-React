@@ -4,6 +4,7 @@ import { mockRequest } from "../../../lib/mock-api/mockApi";
 import { storage } from "../../../lib/storage/storage";
 import type { LoginRequest, RegisterRequest, User } from "../types/auth.types";
 import { DEMO_USERS, MESSAGES, STORAGE_KEYS, USER_ROLES } from "@/constants";
+import { useAuthStore } from "../stores/authStore";
 
 const DEMO_ACCOUNTS: User[] = [DEMO_USERS.instructor, DEMO_USERS.student, DEMO_USERS.mentor].map((user) => ({
     ...user,
@@ -119,6 +120,7 @@ export const authService = {
             return await api.get<User>("/auth/me");
         } catch (error) {
             if (error instanceof ApiError && error.status === 401) {
+                await authService.logout();
                 return null;
             }
 
@@ -127,8 +129,6 @@ export const authService = {
     },
 
     async logout(): Promise<void> {
-        if (!isApiMode) return;
-
-        await api.post<void>("/auth/logout");
-    },
+        await useAuthStore.getState().logout();
+    }
 };

@@ -15,7 +15,7 @@ interface AuthStore {
     setActiveRole: (role: UserRole) => void;
     setInitialized: (value: boolean) => void;
     clearUser: () => void;
-    logout: () => void;
+    logout: () => Promise<void>;
 }
 
 export const useAuthStore = create<AuthStore>()(
@@ -56,19 +56,15 @@ export const useAuthStore = create<AuthStore>()(
                     activeRole: null,
                 }),
 
-            logout: () => {
-                if (isApiMode) {
-                    void api.post<void>("/auth/logout").catch(() => undefined);
+            logout: async () => {
+                try {
+                    if (isApiMode) await api.post<void>("/auth/logout");
+                } catch {
+                    // Cookie may already be gone; clear local state regardless.
+                } finally {
+                    queryClient.clear();
+                    set({ user: null, isAuthenticated: false, activeRole: null, isInitialized: true });
                 }
-
-                queryClient.clear();
-
-                set({
-                    user: null,
-                    isAuthenticated: false,
-                    activeRole: null,
-                    isInitialized: true,
-                });
             },
         }),
         {

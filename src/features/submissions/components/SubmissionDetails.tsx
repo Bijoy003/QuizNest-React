@@ -19,12 +19,10 @@ export function SubmissionDetails({ submission, questionTitle, questionContent, 
                         label={UI_TEXT.submissions.details.course}
                         value={courseTitle ?? UI_TEXT.common.unknownCourse}
                     />
-                    <InfoItem label={UI_TEXT.submissions.details.sessionId} value={submission.sessionId} />
                     <InfoItem
                         label={UI_TEXT.submissions.details.submittedAt}
                         value={new Date(submission.submittedAt).toLocaleString()}
                     />
-                    <InfoItem label={UI_TEXT.submissions.details.submissionId} value={submission.id} />
                 </div>
             </div>
 
