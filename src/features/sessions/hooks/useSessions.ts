@@ -1,6 +1,7 @@
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { sessionService } from "../services/sessionService";
 import { queryKeys } from "@/lib/query/queryKeys";
+import type { SessionFilter } from "../types/session.types";
 
 export function useSessions() {
     return useQuery({
@@ -22,6 +23,21 @@ export function useInstructorSessions(instructorId: string) {
         queryKey: queryKeys.sessions.instructor(instructorId),
         queryFn: () => sessionService.getSessionsByInstructor(instructorId),
         enabled: Boolean(instructorId),
+    });
+}
+
+export function useInstructorSessionsPage(
+    instructorId: string,
+    page: number,
+    pageSize: number,
+    filter: SessionFilter,
+) {
+    return useQuery({
+        queryKey: [...queryKeys.sessions.instructor(instructorId), "page", page, pageSize, filter],
+        queryFn: () => sessionService.getInstructorSessionsPage(instructorId, page, pageSize, filter),
+        enabled: Boolean(instructorId),
+        placeholderData: keepPreviousData,
+        refetchInterval: 60_000,
     });
 }
 

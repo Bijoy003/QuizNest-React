@@ -1,19 +1,27 @@
 import { useMemo, useState } from "react";
-import { useCourses } from "../hooks/useCourses";
+import { useCoursesPage } from "../hooks/useCourses";
 import { useStudentEnrollments } from "@/features/enrollments/hooks/useStudentEnrollments";
 import { useEnroll } from "@/features/enrollments/hooks/useEnroll";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import StudentCourseCard from "../components/StudentCourseCard";
 import PageBreadcrumb from "@/components/layout/PageBreadcrumb";
+import { Pagination } from "@/components/helpers/Pagination";
 import { ROUTES, UI_TEXT } from "@/constants";
+
+const PAGE_SIZE = 9;
 
 export default function StudentCoursesPage() {
     const [searchTerm, setSearchTerm] = useState("");
+    const [page, setPage] = useState(1);
 
     const { user } = useAuth();
     const studentId = user?.id ?? "";
 
-    const { data: courses = [], isLoading, isError, error } = useCourses();
+    const { data, isLoading, isError, error } = useCoursesPage(page, PAGE_SIZE, searchTerm);
+    const courses = data?.items ?? [];
+    const total = data?.total ?? 0;
+    const currentPage = data?.page ?? page;
+    const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
     const { data: enrollments = [] } = useStudentEnrollments(studentId);
     const enrollMutation = useEnroll();
 
@@ -21,19 +29,6 @@ export default function StudentCoursesPage() {
         () => new Set(enrollments.map((enrollment) => enrollment.courseId)),
         [enrollments],
     );
-
-    const filteredCourses = useMemo(() => {
-        const normalizedSearch = searchTerm.trim().toLowerCase();
-
-        return courses.filter((course) => {
-            if (!course.isActive) return false;
-
-            return (
-                course.title.toLowerCase().includes(normalizedSearch) ||
-                course.description.toLowerCase().includes(normalizedSearch)
-            );
-        });
-    }, [courses, searchTerm]);
 
     const handleEnroll = (courseId: string) => {
         if (!studentId) return;
@@ -61,20 +56,23 @@ export default function StudentCoursesPage() {
             <div className="max-w-md">
                 <input
                     value={searchTerm}
-                    onChange={(event) => setSearchTerm(event.target.value)}
+                    onChange={(event) => {
+                        setSearchTerm(event.target.value);
+                        setPage(1);
+                    }}
                     placeholder={UI_TEXT.courses.studentList.searchPlaceholder}
                     className="w-full rounded-xl border border-gray-300 px-4 py-3 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
                 />
             </div>
 
-            {filteredCourses.length === 0 ? (
+            {total === 0 ? (
                 <div className="rounded-2xl border border-dashed border-gray-300 p-12 text-center">
                     <h2 className="text-xl font-semibold">{UI_TEXT.courses.studentList.emptyTitle}</h2>
                     <p className="mt-2 text-gray-500">{UI_TEXT.courses.studentList.emptyDescription}</p>
                 </div>
             ) : (
                 <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                    {filteredCourses.map((course) => (
+                    {courses.map((course) => (
                         <StudentCourseCard
                             key={course.id}
                             course={course}
@@ -85,6 +83,8 @@ export default function StudentCoursesPage() {
                     ))}
                 </div>
             )}
+
+            <Pagination page={currentPage} pageCount={pageCount} onPageChange={setPage} />
 
             {enrollMutation.isError && <p className="text-sm text-red-600">{enrollMutation.error.message}</p>}
             {enrollMutation.isSuccess && (

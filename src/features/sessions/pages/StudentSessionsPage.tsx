@@ -4,6 +4,8 @@ import { useEnrolledCourses } from "@/features/enrollments/hooks/useEnrolledCour
 import { useStudentSessions } from "../hooks/useSessions";
 import SessionList from "../components/SessionList";
 import PageBreadcrumb from "@/components/layout/PageBreadcrumb";
+import { Pagination } from "@/components/helpers/Pagination";
+import { usePagination } from "@/hooks/usePagination";
 import { ROUTES, SESSION_STATUSES, UI_TEXT } from "@/constants";
 
 export default function StudentSessionsPage() {
@@ -20,6 +22,10 @@ export default function StudentSessionsPage() {
     const upcomingSessions = sessions.filter((session) => session.status === SESSION_STATUSES.SCHEDULED);
     const openSessions = sessions.filter((session) => session.status === SESSION_STATUSES.OPEN);
     const completedSessions = sessions.filter((session) => session.status === SESSION_STATUSES.COMPLETED);
+
+    const open = usePagination(openSessions, 6);
+    const upcoming = usePagination(upcomingSessions, 6);
+    const completed = usePagination(completedSessions, 6);
 
     if (coursesLoading || sessionsLoading)
         return <div className="p-8 text-center">{UI_TEXT.common.loadingSessions}</div>;
@@ -46,17 +52,20 @@ export default function StudentSessionsPage() {
 
             <section>
                 <h2 className="mb-4 text-xl font-semibold text-gray-900">{UI_TEXT.sessions.studentList.open}</h2>
-                <SessionList sessions={openSessions} courseTitles={courseTitles} />
+                <SessionList sessions={open.pageItems} courseTitles={courseTitles} />
+                <Pagination page={open.page} pageCount={open.pageCount} onPageChange={open.setPage} />
             </section>
 
             <section>
                 <h2 className="mb-4 text-xl font-semibold text-gray-900">{UI_TEXT.sessions.studentList.upcoming}</h2>
-                <SessionList sessions={upcomingSessions} courseTitles={courseTitles} />
+                <SessionList sessions={upcoming.pageItems} courseTitles={courseTitles} />
+                <Pagination page={upcoming.page} pageCount={upcoming.pageCount} onPageChange={upcoming.setPage} />
             </section>
 
             <section>
                 <h2 className="mb-4 text-xl font-semibold text-gray-900">{UI_TEXT.sessions.studentList.completed}</h2>
-                <SessionList sessions={completedSessions} courseTitles={courseTitles} />
+                <SessionList sessions={completed.pageItems} courseTitles={courseTitles} />
+                <Pagination page={completed.page} pageCount={completed.pageCount} onPageChange={completed.setPage} />
             </section>
         </div>
     );

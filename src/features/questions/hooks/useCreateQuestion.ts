@@ -16,6 +16,7 @@ export function useCreateQuestion() {
             questionService.createQuestion(request, instructorId),
         onSuccess: (_, variables) => {
             queryClient.invalidateQueries({ queryKey: queryKeys.questions.course(variables.request.courseId) });
+            queryClient.invalidateQueries({ queryKey: queryKeys.courses.all });
         },
     });
 }

@@ -1,4 +1,4 @@
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { useEffect } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { courseSchema, type CourseFormValues } from "../schemas/courseSchema";
@@ -21,11 +21,14 @@ export default function CourseForm({
         register,
         handleSubmit,
         reset,
+        control,
         formState: { errors },
     } = useForm<CourseFormValues>({
         resolver: zodResolver(courseSchema),
         defaultValues: initialValues ?? { title: "", description: "" },
     });
+
+    const description = useWatch({ control, name: "description" }) ?? "";
 
     useEffect(() => {
         reset(initialValues ?? { title: "", description: "" });
@@ -54,9 +57,11 @@ export default function CourseForm({
                     id="description"
                     {...register("description")}
                     rows={5}
+                    maxLength={5000}
                     placeholder={UI_TEXT.courses.form.descriptionPlaceholder}
                     className="w-full resize-y rounded-xl border border-gray-300 px-4 py-3 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
                 />
+                <p className="mt-1 text-right text-xs text-gray-500">{(description ?? "").length}/5000</p>
                 {errors.description && <p className="mt-1 text-sm text-red-600">{errors.description.message}</p>}
             </div>
 

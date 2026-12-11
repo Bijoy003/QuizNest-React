@@ -2,17 +2,22 @@ import { Link } from "react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { useInstructorCourses } from "@/features/courses/hooks/useInstructorCourses";
-import { useInstructorSessions } from "../hooks/useSessions";
+import { useInstructorSessionsPage } from "../hooks/useSessions";
 import { useCancelSession } from "../hooks/useCancelSession";
+import { getSessionStatus } from "../utils/sessionStatus";
 import SessionStatusBadge from "../components/SessionStatusBadge";
 import PageBreadcrumb from "@/components/layout/PageBreadcrumb";
+import { Pagination } from "@/components/helpers/Pagination";
 import type { QuestionSession, SessionFilter, SessionStatus } from "../types/session.types";
 import { FILTERS, LABELS, MESSAGES, ROUTES, SESSION_FILTERS, SESSION_STATUSES, UI_TEXT } from "@/constants";
+
+const PAGE_SIZE = 9;
 
 export default function InstructorSessionsPage() {
     const { user } = useAuth();
     const instructorId = user?.id ?? "";
     const [filter, setFilter] = useState<SessionFilter>(FILTERS.ALL);
+    const [page, setPage] = useState(1);
     const [now, setNow] = useState(() => Date.now());
 
     const {
@@ -21,10 +26,15 @@ export default function InstructorSessionsPage() {
         isError: isCoursesError,
     } = useInstructorCourses(instructorId);
     const {
-        data: sessions = [],
+        data: sessionsPage,
         isLoading: isSessionsLoading,
         isError: isSessionsError,
-    } = useInstructorSessions(instructorId);
+    } = useInstructorSessionsPage(instructorId, page, PAGE_SIZE, filter);
+    const sessions = useMemo(() => sessionsPage?.items ?? [], [sessionsPage]);
+    const total = sessionsPage?.total ?? 0;
+    const counts = sessionsPage?.counts ?? { all: 0, scheduled: 0, open: 0, completed: 0, cancelled: 0 };
+    const currentPage = sessionsPage?.page ?? page;
+    const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
     const cancelSession = useCancelSession();
 
     useEffect(() => {
@@ -38,27 +48,17 @@ export default function InstructorSessionsPage() {
     );
 
     const sessionStatuses = useMemo(
-        () => Object.fromEntries(sessions.map((session) => [session.id, getCurrentStatus(session, now)])),
+        () => Object.fromEntries(sessions.map((session) => [session.id, getSessionStatus(session, now)])),
         [sessions, now],
     );
 
-    const filteredSessions = useMemo(() => {
-        return sessions
-            .filter((session) => filter === FILTERS.ALL || sessionStatuses[session.id] === filter)
-            .sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime());
-    }, [sessions, filter, sessionStatuses]);
-
-    const stats = useMemo(() => {
-        const statuses = sessions.map((session) => sessionStatuses[session.id]);
-
-        return {
-            total: sessions.length,
-            scheduled: statuses.filter((status) => status === SESSION_STATUSES.SCHEDULED).length,
-            open: statuses.filter((status) => status === SESSION_STATUSES.OPEN).length,
-            completed: statuses.filter((status) => status === SESSION_STATUSES.COMPLETED).length,
-            cancelled: statuses.filter((status) => status === SESSION_STATUSES.CANCELLED).length,
-        };
-    }, [sessions, sessionStatuses]);
+    const stats = {
+        total: counts.all,
+        scheduled: counts.scheduled,
+        open: counts.open,
+        completed: counts.completed,
+        cancelled: counts.cancelled,
+    };
 
     const handleCancelSession = (session: QuestionSession) => {
         const confirmed = window.confirm(MESSAGES.session.cancelConfirm);
@@ -136,7 +136,10 @@ export default function InstructorSessionsPage() {
                     {SESSION_FILTERS.map((status) => (
                         <button
                             key={status}
-                            onClick={() => setFilter(status)}
+                            onClick={() => {
+                                setFilter(status);
+                                setPage(1);
+                            }}
                             className={`rounded-full border px-4 py-2 text-sm font-medium transition ${filter === status ? "border-indigo-600 bg-indigo-600 text-white" : "border-gray-200 bg-white text-gray-600 hover:bg-gray-50"}`}
                         >
                             {status === FILTERS.ALL
@@ -156,11 +159,11 @@ export default function InstructorSessionsPage() {
                             : UI_TEXT.sessions.instructorList.filteredHeading(LABELS.sessionStatus[filter])}
                     </h2>
                     <span className="text-sm text-gray-500">
-                        {UI_TEXT.sessions.instructorList.count(filteredSessions.length)}
+                        {UI_TEXT.sessions.instructorList.count(total)}
                     </span>
                 </div>
 
-                {filteredSessions.length === 0 ? (
+                {total === 0 ? (
                     <EmptyState
                         title={UI_TEXT.sessions.instructorList.emptyTitle}
                         description={
@@ -175,7 +178,7 @@ export default function InstructorSessionsPage() {
                     />
                 ) : (
                     <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-                        {filteredSessions.map((session) => (
+                        {sessions.map((session) => (
                             <InstructorSessionCard
                                 key={session.id}
                                 session={session}
@@ -187,6 +190,7 @@ export default function InstructorSessionsPage() {
                         ))}
                     </div>
                 )}
+                <Pagination page={currentPage} pageCount={pageCount} onPageChange={setPage} />
             </section>
 
             {/* Mutation Error */}
@@ -391,19 +395,4 @@ function ErrorState({ title, description }: { title: string; description: string
 
 function PageContainer({ children }: { children: React.ReactNode }) {
     return <div className="mx-auto max-w-7xl space-y-8">{children}</div>;
-}
-
-/* -------------------------------- */
-/* Helpers                        */
-/* -------------------------------- */
-
-function getCurrentStatus(session: QuestionSession, now: number): SessionStatus {
-    if (session.status === SESSION_STATUSES.CANCELLED) return SESSION_STATUSES.CANCELLED;
-
-    const scheduledAt = new Date(session.scheduledAt).getTime();
-    const endsAt = new Date(session.endsAt).getTime();
-
-    if (now < scheduledAt) return SESSION_STATUSES.SCHEDULED;
-    if (now < endsAt) return SESSION_STATUSES.OPEN;
-    return SESSION_STATUSES.COMPLETED;
 }

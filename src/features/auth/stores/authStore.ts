@@ -4,6 +4,7 @@ import { api } from "@/lib/api/client";
 import { isApiMode } from "@/lib/api/mode";
 import { queryClient } from "@/lib/query/queryClient";
 import type { User, UserRole } from "../types/auth.types";
+import { signalLogout } from "../utils/sessionSync";
 import { STORAGE_KEYS } from "@/constants";
 
 interface AuthStore {
@@ -64,6 +65,7 @@ export const useAuthStore = create<AuthStore>()(
                 } finally {
                     queryClient.clear();
                     set({ user: null, isAuthenticated: false, activeRole: null, isInitialized: true });
+                    signalLogout();
                 }
             },
         }),

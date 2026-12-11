@@ -1,9 +1,33 @@
-import { useForm } from "react-hook-form";
+import { useEffect } from "react";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { submissionSchema, type SubmissionFormValues } from "../schemas/submissionSchema";
 import { useSubmitAnswer } from "../hooks/useSubmitAnswer";
 import type { SessionSubmission } from "../types/submission.types";
 import { QUESTION_TYPES, UI_TEXT } from "@/constants";
+
+const DRAFT_PREFIX = "quiznest:draft:";
+
+function draftKey(sessionId: string): string {
+    return `${DRAFT_PREFIX}${sessionId}`;
+}
+
+function readDraft(sessionId: string): string {
+    try {
+        return sessionStorage.getItem(draftKey(sessionId)) ?? "";
+    } catch {
+        return "";
+    }
+}
+
+function writeDraft(sessionId: string, value: string): void {
+    try {
+        if (value) sessionStorage.setItem(draftKey(sessionId), value);
+        else sessionStorage.removeItem(draftKey(sessionId));
+    } catch {
+        // Storage can be full or blocked; drafts are best-effort.
+    }
+}
 
 interface AnswerSubmissionFormProps {
     sessionId: string;
@@ -23,14 +47,29 @@ export function AnswerSubmissionForm({
     const {
         register,
         handleSubmit,
+        control,
         formState: { errors },
     } = useForm<SubmissionFormValues>({
         resolver: zodResolver(submissionSchema),
-        defaultValues: { answer: existingSubmission?.answer ?? "" },
+        defaultValues: { answer: existingSubmission?.answer ?? readDraft(sessionId) },
     });
+
+    const answer = useWatch({ control, name: "answer" }) ?? "";
+
+    // Keep the typed answer in sessionStorage so an expired session, a reload,
+    // or a redirect to login does not lose it.
+    useEffect(() => {
+        if (existingSubmission) {
+            writeDraft(sessionId, "");
+            return;
+        }
+
+        writeDraft(sessionId, answer ?? "");
+    }, [answer, existingSubmission, sessionId]);
 
     async function onSubmit(values: SubmissionFormValues) {
         await submitAnswer.mutateAsync({ sessionId, answer: values.answer });
+        writeDraft(sessionId, "");
     }
 
     if (existingSubmission) {
@@ -58,6 +97,7 @@ export function AnswerSubmissionForm({
                     <input
                         id="answer"
                         {...register("answer")}
+                        maxLength={5000}
                         className="w-full rounded-lg border p-3"
                         placeholder={UI_TEXT.submissions.form.shortPlaceholder}
                         disabled={submitAnswer.isPending}
@@ -67,11 +107,13 @@ export function AnswerSubmissionForm({
                         id="answer"
                         {...register("answer")}
                         rows={8}
+                        maxLength={5000}
                         className="w-full rounded-lg border p-3"
                         placeholder={UI_TEXT.submissions.form.longPlaceholder}
                         disabled={submitAnswer.isPending}
                     />
                 )}
+                <p className="mt-1 text-right text-xs text-gray-500">{(answer ?? "").length}/5000</p>
                 {errors.answer && <p className="mt-1 text-sm text-red-500">{errors.answer.message}</p>}
             </div>
 

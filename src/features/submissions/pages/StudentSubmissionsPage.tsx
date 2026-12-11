@@ -1,38 +1,49 @@
 import { useMemo, useState } from "react";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { useCourses } from "@/features/courses/hooks/useCourses";
-import { useStudentSubmissions } from "../hooks/useStudentSubmissions";
+import { useStudentSubmissionsPage } from "../hooks/useStudentSubmissions";
 import { SubmissionList } from "../components/SubmissionList";
 import PageBreadcrumb from "@/components/layout/PageBreadcrumb";
 import { FILTERS, ROUTES, UI_TEXT } from "@/constants";
+import { LoadError } from "@/components/helpers/LoadError";
+import { useQueryStatus } from "@/lib/query/useQueryStatus";
+import { Pagination } from "@/components/helpers/Pagination";
+
+const PAGE_SIZE = 9;
 
 export default function StudentSubmissionsPage() {
     const { user } = useAuth();
     const studentId = user?.id ?? "";
 
-    const { data: submissions = [], isLoading: isSubmissionsLoading } = useStudentSubmissions(studentId);
-    const { data: courses = [], isLoading: isCoursesLoading } = useCourses();
     const [selectedCourseId, setSelectedCourseId] = useState<string>(FILTERS.ALL);
     const [searchTerm, setSearchTerm] = useState("");
+    const [page, setPage] = useState(1);
 
-    const isLoading = isSubmissionsLoading || isCoursesLoading;
+    const submissionsQuery = useStudentSubmissionsPage(studentId, page, PAGE_SIZE, {
+        courseId: selectedCourseId === FILTERS.ALL ? undefined : selectedCourseId,
+        search: searchTerm,
+    });
+    const submissions = submissionsQuery.data?.items ?? [];
+    const total = submissionsQuery.data?.total ?? 0;
+    const stats = submissionsQuery.data?.stats;
+    const currentPage = submissionsQuery.data?.page ?? page;
+    const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
+
+    const coursesQuery = useCourses();
+    const { data: courses = [] } = coursesQuery;
+
+    const status = useQueryStatus(submissionsQuery, coursesQuery);
 
     const courseTitles = useMemo(() => {
         return Object.fromEntries(courses.map((course) => [course.id, course.title]));
     }, [courses]);
 
-    const filteredSubmissions = useMemo(() => {
-        return submissions
-            .filter((submission) => selectedCourseId === FILTERS.ALL || submission.courseId === selectedCourseId)
-            .filter((submission) => {
-                const courseTitle = courseTitles[submission.courseId] ?? "";
-                return courseTitle.toLowerCase().includes(searchTerm.toLowerCase());
-            })
-            .sort((a, b) => new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime());
-    }, [submissions, selectedCourseId, searchTerm, courseTitles]);
-
-    if (isLoading) {
+    if (status.isLoading) {
         return <SubmissionHistoryLoading />;
+    }
+
+    if (status.error) {
+        return <LoadError message={UI_TEXT.submissions.studentList.loadFailed} onRetry={status.retry} />;
     }
 
     return (
@@ -51,18 +62,15 @@ export default function StudentSubmissionsPage() {
             </div>
 
             <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
-                <SubmissionStat title={UI_TEXT.submissions.studentList.total} value={submissions.length} />
+                <SubmissionStat title={UI_TEXT.submissions.studentList.total} value={stats?.total ?? 0} />
 
-                <SubmissionStat
-                    title={UI_TEXT.submissions.studentList.courses}
-                    value={new Set(submissions.map((submission) => submission.courseId)).size}
-                />
+                <SubmissionStat title={UI_TEXT.submissions.studentList.courses} value={stats?.courseCount ?? 0} />
 
                 <SubmissionStat
                     title={UI_TEXT.submissions.studentList.latest}
                     value={
-                        submissions.length > 0
-                            ? new Date(submissions[0].submittedAt).toLocaleDateString()
+                        stats?.latestSubmittedAt
+                            ? new Date(stats.latestSubmittedAt).toLocaleDateString()
                             : UI_TEXT.submissions.studentList.emptyValue
                     }
                 />
@@ -72,14 +80,20 @@ export default function StudentSubmissionsPage() {
                 <input
                     type="text"
                     value={searchTerm}
-                    onChange={(event) => setSearchTerm(event.target.value)}
+                    onChange={(event) => {
+                        setSearchTerm(event.target.value);
+                        setPage(1);
+                    }}
                     placeholder={UI_TEXT.submissions.studentList.searchPlaceholder}
                     className="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
                 />
 
                 <select
                     value={selectedCourseId}
-                    onChange={(event) => setSelectedCourseId(event.target.value)}
+                    onChange={(event) => {
+                        setSelectedCourseId(event.target.value);
+                        setPage(1);
+                    }}
                     className="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 sm:w-64"
                 >
                     <option value={FILTERS.ALL}>{UI_TEXT.submissions.studentList.allCourses}</option>
@@ -91,7 +105,8 @@ export default function StudentSubmissionsPage() {
                 </select>
             </div>
 
-            <SubmissionList submissions={filteredSubmissions} courseTitles={courseTitles} />
+            <SubmissionList submissions={submissions} courseTitles={courseTitles} />
+            <Pagination page={currentPage} pageCount={pageCount} onPageChange={setPage} />
         </div>
     );
 }

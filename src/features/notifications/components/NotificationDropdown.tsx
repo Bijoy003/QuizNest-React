@@ -10,7 +10,8 @@ interface NotificationDropdownProps {
 }
 
 export function NotificationDropdown({ userId, onClose }: NotificationDropdownProps) {
-    const { data: notifications = [], isLoading } = useNotifications(userId);
+    const notificationsQuery = useNotifications(userId);
+    const notifications = notificationsQuery.data ?? [];
     const actions = useNotificationActions(userId);
 
     const recentNotifications = notifications.slice(0, 5);
@@ -32,9 +33,22 @@ export function NotificationDropdown({ userId, onClose }: NotificationDropdownPr
             </div>
 
             <div className="max-h-[420px] overflow-y-auto">
-                {isLoading ? (
+                {notificationsQuery.isLoading ? (
                     <div className="p-8 text-center text-sm text-gray-500">
                         {UI_TEXT.notifications.dropdown.loading}
+                    </div>
+                ) : notificationsQuery.isError ? (
+                    <div className="p-4 text-center" role="alert">
+                        <p className="text-sm text-red-600">
+                            {notificationsQuery.error?.message ?? UI_TEXT.notifications.page.loadFailed}
+                        </p>
+                        <button
+                            type="button"
+                            onClick={() => void notificationsQuery.refetch()}
+                            className="mt-2 text-xs font-medium text-indigo-600 hover:text-indigo-800"
+                        >
+                            {UI_TEXT.common.retry}
+                        </button>
                     </div>
                 ) : (
                     <NotificationList

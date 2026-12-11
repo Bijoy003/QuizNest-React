@@ -1,4 +1,5 @@
 import type { NotificationType } from "@/constants";
+import type { PagedResult } from "@/lib/api/pagination";
 
 export type { NotificationType };
 
@@ -41,4 +42,8 @@ export interface NotificationFilters {
     userId: string;
     isRead?: boolean;
     type?: NotificationType;
+}
+
+export interface PagedNotifications extends PagedResult<Notification> {
+    unreadCount: number;
 }

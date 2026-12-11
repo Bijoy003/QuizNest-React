@@ -3,6 +3,7 @@ import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import AppSidebar from "./AppSidebar";
 import AppTopbar from "./AppTopbar";
+import { Toaster } from "../helpers/Toaster";
 
 export default function AppLayout() {
     return (
@@ -17,6 +18,7 @@ export default function AppLayout() {
                         <Outlet />
                     </div>
                 </SidebarInset>
+                <Toaster />
             </SidebarProvider>
         </TooltipProvider>
     );

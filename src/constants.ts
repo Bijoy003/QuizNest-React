@@ -210,6 +210,7 @@ export const MESSAGES = {
         nameMin: "Name must contain at least 2 characters.",
         nameMax: "Name cannot exceed 60 characters.",
         passwordMin: "Password must contain at least 6 characters.",
+        passwordMax: "Password cannot exceed 72 characters.",
         passwordMismatch: "Passwords do not match.",
         rolesRequired: "Select at least one role.",
         emailTaken: "An account with this email already exists.",
@@ -219,6 +220,7 @@ export const MESSAGES = {
         titleMin: "Title must contain at least 3 characters.",
         titleMax: "Title cannot exceed 100 characters.",
         descriptionMin: "Description must contain at least 10 characters.",
+        descriptionMax: "Description cannot exceed 5000 characters.",
         deleteConfirm: "Are you sure you want to delete this course?",
     },
     question: {
@@ -314,6 +316,11 @@ export const UI_TEXT = {
         loadingSessions: "Loading sessions...",
         failedToLoadDashboard: "Failed to load your dashboard. Please try again.",
         backToQuestions: "Back to Questions",
+        retry: "Retry",
+        loadFailed: "Something went wrong while loading this page. Please try again.",
+        previous: "Previous",
+        next: "Next",
+        pageOf: (page: number, pageCount: number) => `Page ${page} of ${pageCount}`,
     },
     navigation: {
         breadcrumb: "Breadcrumb",
@@ -810,6 +817,7 @@ export const UI_TEXT = {
             emptyValue: "—",
             searchPlaceholder: "Search by course...",
             allCourses: "All Courses",
+            loadFailed: "Failed to load your submissions. Please try again.",
         },
         form: {
             submittedTitle: "Answer Submitted",
@@ -858,6 +866,7 @@ export const UI_TEXT = {
             read: "Read",
             all: "All Notifications",
             loading: "Loading notifications...",
+            loadFailed: "Failed to load notifications. Please try again.",
         },
         bell: {
             ariaLabel: "Notifications",

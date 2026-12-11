@@ -1,20 +1,30 @@
+import { useState } from "react";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { getDashboardPath } from "@/features/auth/utils/roleRoutes";
 import PageBreadcrumb from "@/components/layout/PageBreadcrumb";
-import { useNotifications } from "../hooks/useNotifications";
+import { useNotificationsPage } from "../hooks/useNotifications";
 import { useNotificationActions } from "../hooks/useNotificationsActions";
 import { AnnouncementComposer } from "../components/AnnouncementComposer";
 import { NotificationList } from "../components/NotificationList";
 import { UI_TEXT, USER_ROLES } from "@/constants";
+import { LoadError } from "@/components/helpers/LoadError";
+import { Pagination } from "@/components/helpers/Pagination";
+
+const PAGE_SIZE = 10;
 
 export default function NotificationsPage() {
     const { user, role, hasRole } = useAuth();
     const userId = user?.id ?? "";
+    const [page, setPage] = useState(1);
 
-    const { data: notifications = [], isLoading } = useNotifications(userId);
+    const notificationsQuery = useNotificationsPage(userId, page, PAGE_SIZE);
+    const notifications = notificationsQuery.data?.items ?? [];
+    const total = notificationsQuery.data?.total ?? 0;
+    const unreadCount = notificationsQuery.data?.unreadCount ?? 0;
+    const currentPage = notificationsQuery.data?.page ?? page;
+    const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
     const actions = useNotificationActions(userId);
 
-    const unreadCount = notifications.filter((notification) => !notification.isRead).length;
     const dashboardPath = getDashboardPath(role);
 
     return (
@@ -43,7 +53,7 @@ export default function NotificationsPage() {
                         </button>
                     )}
 
-                    {notifications.length > 0 && (
+                    {total > 0 && (
                         <button
                             type="button"
                             onClick={() => {
@@ -62,9 +72,9 @@ export default function NotificationsPage() {
             {hasRole(USER_ROLES.INSTRUCTOR) && user && <AnnouncementComposer instructorId={user.id} />}
 
             <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
-                <StatCard title={UI_TEXT.notifications.page.total} value={notifications.length} />
+                <StatCard title={UI_TEXT.notifications.page.total} value={total} />
                 <StatCard title={UI_TEXT.notifications.page.unread} value={unreadCount} />
-                <StatCard title={UI_TEXT.notifications.page.read} value={notifications.length - unreadCount} />
+                <StatCard title={UI_TEXT.notifications.page.read} value={total - unreadCount} />
             </div>
 
             <div className="mt-8 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
@@ -72,14 +82,24 @@ export default function NotificationsPage() {
                     <h2 className="font-semibold text-gray-900">{UI_TEXT.notifications.page.all}</h2>
                 </div>
 
-                {isLoading ? (
+                {notificationsQuery.isLoading ? (
                     <div className="p-8 text-center text-gray-500">{UI_TEXT.notifications.page.loading}</div>
-                ) : (
-                    <NotificationList
-                        notifications={notifications}
-                        onMarkAsRead={actions.markAsRead}
-                        onDelete={actions.deleteNotification}
+                ) : notificationsQuery.isError ? (
+                    <LoadError
+                        message={notificationsQuery.error?.message ?? UI_TEXT.notifications.page.loadFailed}
+                        onRetry={() => void notificationsQuery.refetch()}
                     />
+                ) : (
+                    <>
+                        <NotificationList
+                            notifications={notifications}
+                            onMarkAsRead={actions.markAsRead}
+                            onDelete={actions.deleteNotification}
+                        />
+                        <div className="px-5 pb-5">
+                            <Pagination page={currentPage} pageCount={pageCount} onPageChange={setPage} />
+                        </div>
+                    </>
                 )}
             </div>
         </div>

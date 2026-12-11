@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import type { Notification } from "../types/notification.types";
 import { NOTIFICATION_ICONS, UI_TEXT } from "@/constants";
+import { formatNotificationMessage } from "../utils/notificationUtils";
 
 interface NotificationItemProps {
     notification: Notification;
@@ -28,7 +29,9 @@ export function NotificationItem({ notification, onMarkAsRead, onDelete }: Notif
                             {notification.title}
                         </h3>
 
-                        <p className="mt-1 text-sm leading-6 text-gray-600">{notification.message}</p>
+                        <p className="mt-1 text-sm leading-6 text-gray-600">
+                            {formatNotificationMessage(notification.type, notification.message)}
+                        </p>
                     </div>
 
                     {!notification.isRead && <span className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full bg-indigo-600" />}

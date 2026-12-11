@@ -1,5 +1,6 @@
 import { storage } from "@/lib/storage/storage";
 import { questionRepository } from "@/features/questions/services/questionRepository";
+import { getSessionStatus } from "../utils/sessionStatus";
 import type { QuestionSession, SessionStatus, CreateSessionRequest } from "../types/session.types";
 import { MESSAGES, SESSION_STATUSES, STORAGE_KEYS } from "@/constants";
 
@@ -15,19 +16,6 @@ function initializeSessions(): QuestionSession[] {
 
 function persistSessions(sessions: QuestionSession[]): void {
     storage.set(STORAGE_KEY, sessions);
-}
-
-function calculateStatus(session: QuestionSession): SessionStatus {
-    if (session.status === SESSION_STATUSES.CANCELLED) return SESSION_STATUSES.CANCELLED;
-
-    const now = Date.now();
-    const start = new Date(session.scheduledAt).getTime();
-    const end = new Date(session.endsAt).getTime();
-
-    if (now < start) return SESSION_STATUSES.SCHEDULED;
-    if (now >= end) return SESSION_STATUSES.COMPLETED;
-
-    return SESSION_STATUSES.OPEN;
 }
 
 export const sessionRepository = {
@@ -73,11 +61,11 @@ export const sessionRepository = {
     },
 
     getStatus(session: QuestionSession): SessionStatus {
-        return calculateStatus(session);
+        return getSessionStatus(session);
     },
 
     getWithStatus(session: QuestionSession): QuestionSession {
-        return { ...session, status: calculateStatus(session) };
+        return { ...session, status: getSessionStatus(session) };
     },
 
     getAllWithStatus(): QuestionSession[] {
@@ -128,7 +116,7 @@ export const sessionRepository = {
         if (index === -1) throw new Error(MESSAGES.common.sessionNotFound);
 
         const existingSession = sessions[index];
-        const currentStatus = calculateStatus(existingSession);
+        const currentStatus = getSessionStatus(existingSession);
 
         if (currentStatus !== SESSION_STATUSES.SCHEDULED) throw new Error(MESSAGES.session.onlyScheduledCanCancel);
 

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Link, Navigate, useNavigate } from "react-router";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
 import { authService } from "../services/authService";
 import { useAuthStore } from "../stores/authStore";
 import { useAuth } from "../hooks/useAuth";
@@ -19,6 +19,16 @@ export default function LoginPage() {
     const isInitialized = useAuthStore((state) => state.isInitialized);
     const { isAuthenticated, role } = useAuth();
     const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
+
+    function getReturnTo(): string | null {
+        const returnTo = searchParams.get("returnTo");
+
+        if (!returnTo || !returnTo.startsWith("/") || returnTo.startsWith("//")) return null;
+        if (returnTo.startsWith(ROUTES.login)) return null;
+
+        return returnTo;
+    }
 
     async function signIn(emailToUse: string, passwordToUse: string) {
         setError("");
@@ -27,7 +37,7 @@ export default function LoginPage() {
         try {
             const user = await authService.login({ email: emailToUse, password: passwordToUse });
             setUser(user);
-            navigate(getDashboardPath(user.roles[0]), { replace: true });
+            navigate(getReturnTo() ?? getDashboardPath(user.roles[0]), { replace: true });
         } catch (error) {
             setError(error instanceof Error ? error.message : MESSAGES.auth.loginFailed);
         } finally {
@@ -50,9 +60,9 @@ export default function LoginPage() {
         return <div className="p-8 text-center text-gray-500">{UI_TEXT.common.loading}</div>;
     }
 
-    // Already signed in: go straight to the dashboard for the account's role.
+    // Already signed in: go back to the page that required the session, or the dashboard.
     if (isAuthenticated) {
-        return <Navigate to={getDashboardPath(role)} replace />;
+        return <Navigate to={getReturnTo() ?? getDashboardPath(role)} replace />;
     }
 
     return (

@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { questionSchema, type QuestionFormValues } from "../schemas/questionSchema";
 import { LABELS, QUESTION_TYPES, UI_TEXT } from "@/constants";
@@ -21,11 +21,14 @@ export default function QuestionForm({
         register,
         handleSubmit,
         reset,
+        control,
         formState: { errors },
     } = useForm<QuestionFormValues>({
         resolver: zodResolver(questionSchema),
         defaultValues: initialValues ?? { title: "", content: "", type: QUESTION_TYPES.SHORT_ANSWER },
     });
+
+    const content = useWatch({ control, name: "content" }) ?? "";
 
     useEffect(() => {
         reset(initialValues ?? { title: "", content: "", type: QUESTION_TYPES.SHORT_ANSWER });
@@ -69,9 +72,11 @@ export default function QuestionForm({
                     id="content"
                     {...register("content")}
                     rows={7}
+                    maxLength={5000}
                     placeholder={UI_TEXT.questions.form.contentPlaceholder}
                     className="w-full resize-y rounded-xl border border-gray-300 px-4 py-3 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
                 />
+                <p className="mt-1 text-right text-xs text-gray-500">{(content ?? "").length}/5000</p>
                 {errors.content && <p className="mt-1 text-sm text-red-600">{errors.content.message}</p>}
             </div>
 

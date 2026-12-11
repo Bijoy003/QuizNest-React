@@ -111,6 +111,7 @@ export default function RegisterPage() {
                             type="password"
                             autoComplete="new-password"
                             placeholder={UI_TEXT.auth.register.passwordPlaceholder}
+                            maxLength={72}
                             {...register("password")}
                             className="w-full rounded-lg border px-4 py-3 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
                         />

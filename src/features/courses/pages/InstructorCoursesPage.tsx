@@ -1,16 +1,25 @@
+import { useState } from "react";
 import { Link } from "react-router";
 import { useAuth } from "@/features/auth/hooks/useAuth";
-import { useInstructorCourses } from "../hooks/useInstructorCourses";
+import { useInstructorCoursesPage } from "../hooks/useInstructorCourses";
 import { useDeleteCourse } from "../hooks/useDeleteCourse";
 import CourseCard from "../components/CourseCard";
 import PageBreadcrumb from "@/components/layout/PageBreadcrumb";
+import { Pagination } from "@/components/helpers/Pagination";
 import { MESSAGES, ROUTES, UI_TEXT } from "@/constants";
+
+const PAGE_SIZE = 9;
 
 export default function InstructorCoursesPage() {
     const { user } = useAuth();
     const instructorId = user?.id ?? "";
+    const [page, setPage] = useState(1);
 
-    const { data: courses = [], isLoading, isError, error } = useInstructorCourses(instructorId);
+    const { data, isLoading, isError, error } = useInstructorCoursesPage(instructorId, page, PAGE_SIZE);
+    const courses = data?.items ?? [];
+    const total = data?.total ?? 0;
+    const currentPage = data?.page ?? page;
+    const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
     const deleteCourse = useDeleteCourse();
 
     const handleDelete = (courseId: string) => {
@@ -46,7 +55,7 @@ export default function InstructorCoursesPage() {
                 </Link>
             </div>
 
-            {courses.length === 0 ? (
+            {total === 0 ? (
                 <div className="rounded-2xl border border-dashed border-gray-300 p-12 text-center">
                     <h2 className="text-xl font-semibold">{UI_TEXT.courses.instructorList.emptyTitle}</h2>
                     <p className="mt-2 text-gray-500">{UI_TEXT.courses.instructorList.emptyDescription}</p>
@@ -64,6 +73,8 @@ export default function InstructorCoursesPage() {
                     ))}
                 </div>
             )}
+
+            <Pagination page={currentPage} pageCount={pageCount} onPageChange={setPage} />
 
             {deleteCourse.isPending && <p className="text-sm text-gray-500">{UI_TEXT.common.deletingCourse}</p>}
             {deleteCourse.isError && <p className="text-sm text-red-600">{deleteCourse.error.message}</p>}

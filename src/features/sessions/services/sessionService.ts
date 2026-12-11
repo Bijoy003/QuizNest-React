@@ -1,13 +1,14 @@
 import { api } from "@/lib/api/client";
 import { isApiMode } from "@/lib/api/mode";
+import { pageQuery, paginateSlice } from "@/lib/api/pagination";
 import { mockRequest } from "@/lib/mock-api/mockApi";
 import { courseRepository } from "@/features/courses/services/courseRepository";
 import { questionRepository } from "@/features/questions/services/questionRepository";
 import { enrollmentRepository } from "@/features/enrollments/services/enrollmentRepository";
 import { notificationRepository } from "@/features/notifications/services/notificationRepository";
 import { sessionRepository } from "./sessionRepository";
-import type { QuestionSession, CreateSessionRequest } from "../types/session.types";
-import { MESSAGES, NOTIFICATION_TEXT, NOTIFICATION_TYPES, ROUTES, SESSION_STATUSES } from "@/constants";
+import type { QuestionSession, CreateSessionRequest, PagedSessions, SessionFilter } from "../types/session.types";
+import { FILTERS, MESSAGES, NOTIFICATION_TEXT, NOTIFICATION_TYPES, ROUTES, SESSION_STATUSES } from "@/constants";
 
 function validateSchedulingRequest(request: CreateSessionRequest, instructorId: string): void {
     if (!instructorId) throw new Error(MESSAGES.session.instructorIdRequired);
@@ -105,6 +106,39 @@ export const sessionService = {
         }
 
         return mockRequest(() => sessionRepository.getByInstructorWithStatus(instructorId));
+    },
+
+    async getInstructorSessionsPage(
+        instructorId: string,
+        page: number,
+        pageSize: number,
+        filter: SessionFilter,
+    ): Promise<PagedSessions> {
+        if (isApiMode) {
+            return api.get<PagedSessions>(
+                `/instructor/sessions?${pageQuery(page, pageSize, {
+                    status: filter === FILTERS.ALL ? undefined : filter,
+                })}`,
+            );
+        }
+
+        return mockRequest(() => {
+            const sessions = sessionRepository.getByInstructorWithStatus(instructorId);
+            const statuses = sessions.map((session) => session.status);
+            const filtered =
+                filter === FILTERS.ALL ? sessions : sessions.filter((session) => session.status === filter);
+
+            return {
+                ...paginateSlice(filtered, page, pageSize),
+                counts: {
+                    all: sessions.length,
+                    scheduled: statuses.filter((status) => status === SESSION_STATUSES.SCHEDULED).length,
+                    open: statuses.filter((status) => status === SESSION_STATUSES.OPEN).length,
+                    completed: statuses.filter((status) => status === SESSION_STATUSES.COMPLETED).length,
+                    cancelled: statuses.filter((status) => status === SESSION_STATUSES.CANCELLED).length,
+                },
+            };
+        });
     },
 
     async getSessionsByCourses(courseIds: string[]): Promise<QuestionSession[]> {

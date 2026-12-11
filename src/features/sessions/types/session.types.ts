@@ -1,4 +1,5 @@
 import type { SessionFilter, SessionStatus } from "@/constants";
+import type { PagedResult } from "@/lib/api/pagination";
 
 export type { SessionFilter, SessionStatus };
 
@@ -32,4 +33,16 @@ export interface SessionWithCourse extends QuestionSession {
 export interface SessionWithQuestion extends QuestionSession {
     questionTitle?: string;
     questionContent?: string;
+}
+
+export interface SessionCounts {
+    all: number;
+    scheduled: number;
+    open: number;
+    completed: number;
+    cancelled: number;
+}
+
+export interface PagedSessions extends PagedResult<QuestionSession> {
+    counts: SessionCounts;
 }

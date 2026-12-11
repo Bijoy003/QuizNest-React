@@ -4,9 +4,10 @@ import { useCourses } from "@/features/courses/hooks/useCourses";
 import { useEnrolledCourses } from "@/features/enrollments/hooks/useEnrolledCourses";
 import { useMemo } from "react";
 import { useStudentSessions } from "@/features/sessions/hooks/useSessions";
+import { getSessionStatus } from "@/features/sessions/utils/sessionStatus";
 import { useStudentSubmissions } from "@/features/submissions/hooks/useStudentSubmissions";
 import type { Course } from "@/features/courses/types/course.types";
-import type { QuestionSession, SessionStatus } from "@/features/sessions/types/session.types";
+import type { QuestionSession } from "@/features/sessions/types/session.types";
 import { LABELS, ROUTES, SESSION_STATUSES, UI_TEXT } from "@/constants";
 
 export default function StudentPage() {
@@ -35,7 +36,7 @@ export default function StudentPage() {
     );
 
     const sessionStats = useMemo(() => {
-        const statuses = sessions.map(getSessionStatus);
+        const statuses = sessions.map((session) => getSessionStatus(session));
 
         return {
             total: sessions.length,
@@ -480,20 +481,4 @@ function StudentDashboardLoading() {
             </div>
         </div>
     );
-}
-
-/* -------------------------------- */
-/* Helpers                        */
-/* -------------------------------- */
-
-function getSessionStatus(session: QuestionSession): SessionStatus {
-    if (session.status === SESSION_STATUSES.CANCELLED) return SESSION_STATUSES.CANCELLED;
-
-    const now = new Date();
-    const scheduledAt = new Date(session.scheduledAt);
-    const endsAt = new Date(session.endsAt);
-
-    if (now < scheduledAt) return SESSION_STATUSES.SCHEDULED;
-    if (now < endsAt) return SESSION_STATUSES.OPEN;
-    return SESSION_STATUSES.COMPLETED;
 }

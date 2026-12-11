@@ -2,24 +2,25 @@ import { Link } from "react-router";
 import { useMemo } from "react";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { useInstructorCourses } from "@/features/courses/hooks/useInstructorCourses";
-import { useQuestionsByCourses } from "@/features/questions/hooks/useQuestions";
 import { useInstructorSessions } from "@/features/sessions/hooks/useSessions";
+import { getSessionStatus } from "@/features/sessions/utils/sessionStatus";
+import { useQueryStatus } from "@/lib/query/useQueryStatus";
 import type { Course } from "@/features/courses/types/course.types";
 import type { QuestionSession, SessionStatus } from "@/features/sessions/types/session.types";
 import { LABELS, ROUTES, SESSION_STATUSES, UI_TEXT } from "@/constants";
+import { LoadError } from "@/components/helpers/LoadError";
 
 export default function InstructorPage() {
     const { user } = useAuth();
     const instructorId = user?.id ?? "";
 
-    const { data: courses = [], isLoading: isCoursesLoading } = useInstructorCourses(instructorId);
-    const courseIds = useMemo(() => courses.map((course) => course.id), [courses]);
-    const questionQueries = useQuestionsByCourses(courseIds);
-    const questions = questionQueries.flatMap((query) => query.data ?? []);
-    const isQuestionsLoading = questionQueries.some((query) => query.isLoading);
-    const { data: sessions = [], isLoading: isSessionsLoading } = useInstructorSessions(instructorId);
+    const coursesQuery = useInstructorCourses(instructorId);
+    const { data: courses = [] } = coursesQuery;
 
-    const isLoading = isCoursesLoading || isQuestionsLoading || isSessionsLoading;
+    const sessionsQuery = useInstructorSessions(instructorId);
+    const { data: sessions = [] } = sessionsQuery;
+
+    const dashboard = useQueryStatus(coursesQuery, sessionsQuery);
 
     const sessionStats = useMemo(() => {
         const scheduled = sessions.filter((session) => getSessionStatus(session) === SESSION_STATUSES.SCHEDULED);
@@ -29,10 +30,10 @@ export default function InstructorPage() {
         return { scheduled, active, completed };
     }, [sessions]);
 
-    const instructorQuestionCount = useMemo(() => {
-        const courseIds = new Set(courses.map((course) => course.id));
-        return questions.filter((question) => courseIds.has(question.courseId)).length;
-    }, [courses, questions]);
+    const instructorQuestionCount = useMemo(
+        () => courses.reduce((total, course) => total + (course.questionCount ?? 0), 0),
+        [courses],
+    );
 
     const recentSessions = useMemo(() => {
         return [...sessions]
@@ -40,8 +41,12 @@ export default function InstructorPage() {
             .slice(0, 5);
     }, [sessions]);
 
-    if (isLoading) {
+    if (dashboard.isLoading) {
         return <InstructorDashboardLoading />;
+    }
+
+    if (dashboard.error) {
+        return <LoadError message={UI_TEXT.common.failedToLoadDashboard} onRetry={dashboard.retry} />;
     }
 
     return (
@@ -466,28 +471,4 @@ function InstructorDashboardLoading() {
             </div>
         </div>
     );
-}
-
-/* -------------------------------------------------------------------------- */
-/*                                  Helpers                                  */
-/* -------------------------------------------------------------------------- */
-
-function getSessionStatus(session: QuestionSession): SessionStatus {
-    if (session.status === SESSION_STATUSES.CANCELLED) {
-        return SESSION_STATUSES.CANCELLED;
-    }
-
-    const now = Date.now();
-    const start = new Date(session.scheduledAt).getTime();
-    const end = new Date(session.endsAt).getTime();
-
-    if (now < start) {
-        return SESSION_STATUSES.SCHEDULED;
-    }
-
-    if (now >= start && now < end) {
-        return SESSION_STATUSES.OPEN;
-    }
-
-    return SESSION_STATUSES.COMPLETED;
 }

@@ -4,6 +4,7 @@ import { useUpdateCourse } from "../hooks/useUpdateCourse";
 import CourseForm from "../components/CourseForm";
 import PageBreadcrumb from "@/components/layout/PageBreadcrumb";
 import { ROUTES, UI_TEXT } from "@/constants";
+import type { UpdateCourseRequest } from "../types/course.types";
 
 export default function EditCoursePage() {
     const { id = "" } = useParams();
@@ -17,11 +18,21 @@ export default function EditCoursePage() {
     if (!course) return <div className="p-8 text-center">{UI_TEXT.courses.edit.notFound}</div>;
 
     const handleUpdate = (values: { title: string; description: string }) => {
-        updateCourse.mutate(
-            { id, request: { ...values, isActive: course.isActive } },
-            { onSuccess: () => navigate(ROUTES.instructor.courses) },
-        );
-    };
+    const changed: UpdateCourseRequest = {};
+
+    if (values.title !== course.title) changed.title = values.title;
+    if (values.description !== course.description) changed.description = values.description;
+
+    if (Object.keys(changed).length === 0) {
+        navigate(ROUTES.instructor.courses);
+        return;
+    }
+
+    updateCourse.mutate(
+        { id, request: changed },
+        { onSuccess: () => navigate(ROUTES.instructor.courses) },
+    );
+};
 
     return (
         <div className="mx-auto max-w-2xl">

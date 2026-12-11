@@ -1,5 +1,6 @@
 import { api } from "@/lib/api/client";
 import { isApiMode } from "@/lib/api/mode";
+import { pageQuery, paginateSlice } from "@/lib/api/pagination";
 import { mockRequest } from "@/lib/mock-api/mockApi";
 import { courseRepository } from "@/features/courses/services/courseRepository";
 import { enrollmentRepository } from "@/features/enrollments/services/enrollmentRepository";
@@ -10,6 +11,7 @@ import type {
     CreateNotificationRequest,
     Notification,
     NotificationFilters,
+    PagedNotifications,
 } from "../types/notification.types";
 import { MESSAGES, NOTIFICATION_TYPES, ROUTES } from "@/constants";
 
@@ -34,6 +36,25 @@ async function getNotifications(userId: string): Promise<Notification[]> {
     }
 
     return mockRequest(() => notificationRepository.getByUser(userId));
+}
+
+async function getNotificationsPage(
+    userId: string,
+    page: number,
+    pageSize: number,
+): Promise<PagedNotifications> {
+    if (isApiMode) {
+        return api.get<PagedNotifications>(`/notifications?${pageQuery(page, pageSize)}`);
+    }
+
+    return mockRequest(() => {
+        const notifications = notificationRepository.getByUser(userId);
+
+        return {
+            ...paginateSlice(notifications, page, pageSize),
+            unreadCount: notifications.filter((notification) => !notification.isRead).length,
+        };
+    });
 }
 
 async function getNotificationsByFilter(filters: NotificationFilters): Promise<Notification[]> {
@@ -152,6 +173,7 @@ async function sendAnnouncement(
 
 export const notificationService = {
     getNotifications,
+    getNotificationsPage,
     getNotificationsByFilter,
     createNotification,
     markAsRead,

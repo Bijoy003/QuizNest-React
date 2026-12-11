@@ -6,6 +6,7 @@ export interface Course {
     createdAt: string;
     updatedAt: string;
     isActive: boolean;
+    questionCount?: number;
 }
 
 export interface CreateCourseRequest {
@@ -14,9 +15,9 @@ export interface CreateCourseRequest {
 }
 
 export interface UpdateCourseRequest {
-    title: string;
-    description: string;
-    isActive: boolean;
+    title?: string;
+    description?: string;
+    isActive?: boolean;
 }
 
 export interface CourseFilters {

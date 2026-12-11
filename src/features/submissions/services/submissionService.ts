@@ -1,10 +1,12 @@
 import { api } from "@/lib/api/client";
 import { isApiMode } from "@/lib/api/mode";
+import { pageQuery, paginateSlice } from "@/lib/api/pagination";
 import { mockRequest } from "@/lib/mock-api/mockApi";
+import { courseRepository } from "@/features/courses/services/courseRepository";
 import { sessionRepository } from "../../sessions/services/sessionRepository";
 import { submissionRepository } from "./submissionRepository";
 import { enrollmentRepository } from "@/features/enrollments/services/enrollmentRepository";
-import type { CreateSubmissionRequest, SessionSubmission } from "../types/submission.types";
+import type { CreateSubmissionRequest, SessionSubmission, PagedSubmissions } from "../types/submission.types";
 import { MESSAGES, SESSION_STATUSES } from "@/constants";
 
 async function submitAnswer(studentId: string, request: CreateSubmissionRequest): Promise<SessionSubmission> {
@@ -76,6 +78,53 @@ async function getSubmissionsByStudent(studentId: string): Promise<SessionSubmis
     return mockRequest(() => submissionRepository.getByStudent(studentId));
 }
 
+async function getStudentSubmissionsPage(
+    studentId: string,
+    page: number,
+    pageSize: number,
+    filters: { courseId?: string; search?: string } = {},
+): Promise<PagedSubmissions> {
+    if (isApiMode) {
+        return api.get<PagedSubmissions>(
+            `/student/submissions?${pageQuery(page, pageSize, {
+                courseId: filters.courseId,
+                search: filters.search?.trim() || undefined,
+            })}`,
+        );
+    }
+
+    return mockRequest(() => {
+        const all = submissionRepository.getByStudent(studentId);
+        const courseTitles = Object.fromEntries(
+            courseRepository.getAll().map((course) => [course.id, course.title]),
+        );
+        const term = filters.search?.trim().toLowerCase() ?? "";
+        const filtered = all
+            .filter((submission) => !filters.courseId || submission.courseId === filters.courseId)
+            .filter(
+                (submission) =>
+                    !term || (courseTitles[submission.courseId] ?? "").toLowerCase().includes(term),
+            )
+            .sort((a, b) => new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime());
+        const latestSubmittedAt = all.reduce<string | null>((latest, submission) => {
+            if (!latest || new Date(submission.submittedAt) > new Date(latest)) {
+                return submission.submittedAt;
+            }
+
+            return latest;
+        }, null);
+
+        return {
+            ...paginateSlice(filtered, page, pageSize),
+            stats: {
+                total: all.length,
+                courseCount: new Set(all.map((submission) => submission.courseId)).size,
+                latestSubmittedAt,
+            },
+        };
+    });
+}
+
 async function getStudentSubmission(
     studentId: string,
     sessionId: string,
@@ -94,5 +143,6 @@ export const submissionService = {
     submitAnswer,
     getSubmissionsBySession,
     getSubmissionsByStudent,
+    getStudentSubmissionsPage,
     getStudentSubmission,
 };

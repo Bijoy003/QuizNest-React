@@ -16,6 +16,7 @@ export function useDeleteQuestion() {
         onSuccess: (_, variables) => {
             queryClient.removeQueries({ queryKey: queryKeys.questions.detail(variables.id) });
             queryClient.invalidateQueries({ queryKey: queryKeys.questions.course(variables.courseId) });
+            queryClient.invalidateQueries({ queryKey: queryKeys.courses.all });
         },
     });
 }
